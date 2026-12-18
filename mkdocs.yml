@@ -71,3 +71,7 @@ nav:
       - Diagrams: diagrams.md
       - User study protocol: study/protocol.md
   - Viva: viva.md
+  - Study guides:
+      - Viva questions and answers: guides/viva-questions.md
+      - Code guide (what is where): guides/code-guide.md
+      - UML diagrams: guides/uml-diagrams.md

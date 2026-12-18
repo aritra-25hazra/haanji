@@ -66,9 +66,11 @@ README is an estimate. The full evaluation, with confidence intervals over five
 seeds, baselines, related work and threats to validity, is in
 [`research/REPORT.md`](research/REPORT.md) ([PDF](research/REPORT.pdf)); a
 condensed paper draft is [`research/PAPER.md`](research/PAPER.md). For a viva:
-[docs/viva.md](docs/viva.md) (fifty questions, three-line answers, where the
+[docs/viva.md](docs/viva.md) (sixty-eight questions, three-line answers, where the
 evidence is), [docs/competitors.md](docs/competitors.md),
-[docs/diagrams.md](docs/diagrams.md), [docs/failure-gallery.md](docs/failure-gallery.md).
+[docs/diagrams.md](docs/diagrams.md), [docs/failure-gallery.md](docs/failure-gallery.md), and
+the [study guides](docs/guides/README.md) as PDFs: viva questions from the basics, a code
+guide (what is where), and five UML diagrams.
 
 ## At a glance
 
