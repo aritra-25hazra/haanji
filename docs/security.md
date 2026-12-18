@@ -100,6 +100,7 @@ number typed into /talk is never written to. *(test_whatsapp_webhook, test_twili
 |---|---|---|
 | Console, shipped code | `npm audit --omit=dev` | 0 vulnerabilities |
 | Console, dev tools | `npm audit` | 9 moderate, all in test and lint tools (`@vitest/mocker`, `minimatch` under eslint); none is in the built site. `npm audit fix` stopped with an npm error (`edgesOut`), so they remain. |
+| Console, all (2026-12-18) | `npm audit` | New advisories had raised it to 12: react-router ≤7.18.4 (high; its two advisories concern server rendering and the turbo-stream decoder, neither of which this static site uses), vite 8.3.x (critical, dev server only), cross-spawn (high, Windows only), plus the moderates above. After react-router 7.18.8, vite 8.4.4, vitest 4.1.12 and patched transitive tools: **0 vulnerabilities**. npm 10 still hits `edgesOut`, so the lockfile was resolved with npm 11.6.2; npm 10 installs it cleanly. |
 | Engine, installed packages | `pip-audit --path` | 2 found in the local environment: `opentelemetry-api` 1.45.1 (a dependency of fastapi and anthropic) and `setuptools` 84.0.0. Both were upgraded locally, and a second run found none. The Docker image installs current versions at each build; the live image was not audited. |
 
 Run them again with:

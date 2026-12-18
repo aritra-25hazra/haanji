@@ -37,7 +37,7 @@ export function packInfo(pack: string): PackInfo { return ALL.find((p) => p.pack
 // The clinic first: it is the shop the demo opens on.
 const PRODUCT = ALL.filter((p) => p.product).sort((a, b) => Number(b.staff_role === "doctor") - Number(a.staff_role === "doctor"));
 export const SAMPLE_STATUS: Status = {
-  name: "HaanJi demo server", version: "1.2.0", default_pack: PRODUCT[0]?.pack_id ?? "dental_clinic",
+  name: "HaanJi demo server", version: "1.3.0", default_pack: PRODUCT[0]?.pack_id ?? "dental_clinic",
   packs: (PRODUCT.length ? PRODUCT : ALL).map((p) => p.pack_id),
   dialogue: { provider: "rules", model: null },
 };

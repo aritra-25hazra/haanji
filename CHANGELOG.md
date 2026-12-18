@@ -2,7 +2,17 @@
 
 All notable changes to HaanJi. Dates are when the work reached `main`.
 
-## Unreleased — clinics and coaching
+## 1.3.0 — 2026-12-18 (clinics and coaching, sign-in and security)
+
+### Dependencies (2026-12-18)
+
+* **Console: `npm audit` finds 0 vulnerabilities.** react-router 7.18.8,
+  vite 8.4.4, vitest 4.1.12 and patched transitive dev tools (cross-spawn,
+  minimatch, semver) clear 12 advisories, among them a high one in
+  react-router and a critical one in vite's dev server. See
+  [docs/security.md](docs/security.md).
+
+### Clinics and coaching (on main 2026-11-19)
 
 * **The product is for clinics and coaching institutes.** Two product packs in
   `packs/product/`: Smile Care Clinic (dental, general surgery, general
