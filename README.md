@@ -739,7 +739,7 @@ A project report should say what was verified and what was not.
 
 ## Team
 
-Aritra Hazra · [Prabhav Upadhyay](https://github.com/PRABHAV535) · Anuj Uniyal
+Aritra Hazra · [Prabhav Upadhyay](https://github.com/PRABHAV535) · [Anuj Uniyal](https://github.com/Uniyalanuj)
 B.Tech Information Technology (Artificial Intelligence)
 
 ## Licence
