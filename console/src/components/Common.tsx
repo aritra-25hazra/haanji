@@ -172,7 +172,7 @@ export function Chip({ kind, mono = false, title, children }:
 
 const OUTCOME_KIND: Record<string, ChipKind | undefined> = {
   BOOKED: "ok", RESCHEDULED: "ok", FAQ_ANSWERED: undefined, LEAD_CAPTURED: "warn", HANDED_OFF: "bad",
-  REFUSED: "ink", ABANDONED: "muted", IN_PROGRESS: "muted",
+  REFUSED: "ink", ABANDONED: "muted", CANCELLED: "muted", IN_PROGRESS: "muted",
 };
 export function OutcomeChip({ outcome }: { outcome: string | null }) {
   const o = outcome || "IN_PROGRESS";

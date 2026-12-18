@@ -90,7 +90,7 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
             # tenant did not put in the catalogue.
             return ToolResult("quote_price", ok=False, error="service not in catalogue",
                               spoken=pack.guardrails.refusal_line)
-        spoken = f"{svc['name'].capitalize()} {_rupees(svc['price_inr'])} hai."
+        spoken = _p("price_is", "{service} {price} hai.").format(service=svc["name"].capitalize(), price=_rupees(svc["price_inr"]))
         if svc.get("prep_note"):
             spoken += " " + svc["prep_note"]
         return ToolResult("quote_price", ok=True, data=svc, spoken=spoken)
@@ -187,7 +187,7 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
         booking = backend.find_booking(tenant_id, phone, receipt_code)
         if booking is None:
             return ToolResult("cancel_appointment", ok=False, error="no booking found",
-                              spoken="Is number par koi booking nahi mili.")
+                              spoken=_p("cancel_none", "Is number par koi booking nahi mili."))
         args = {"booking_id": booking.booking_id, "phone": phone}
         if identity:
             args["identity"] = identity
@@ -195,12 +195,12 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
             code = _seal("cancel_appointment", args, proof, excerpt, conversation_id, True)
         except LedgerError as exc:
             return ToolResult("cancel_appointment", ok=False, error=str(exc),
-                              spoken="Cancel karne se pehle ek baar haan bol dijiye.")
+                              spoken=_p("cancel_need_yes", "Cancel karne se pehle ek baar haan bol dijiye."))
         backend.cancel(tenant_id, booking.booking_id)
         when = spoken_date(booking.date, backend.today, backend.resolve_date)
         return ToolResult("cancel_appointment", ok=True, data={"booking_id": booking.booking_id,
                                                                "receipt_code": code},
-                          spoken=f"Aapki {when} ki booking cancel kar di hai.")
+                          spoken=_p("cancel_done", "Aapki {when} ki booking cancel kar di hai.").format(when=when))
 
     async def reschedule_appointment(booking_id: str, service: str, date: str, time: str,
                                      phone: str, customer_name: str | None = None,
@@ -212,7 +212,7 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
         old = next((b for b in backend.bookings(tenant_id) if b.booking_id == booking_id and b.status == "CONFIRMED"), None)
         if old is None:
             return ToolResult("reschedule_appointment", ok=False, error="no such booking",
-                              spoken="Wo booking ab nahi mili.")
+                              spoken=_p("move_none", "Wo booking ab nahi mili."))
         try:
             new = backend.book(tenant_id=tenant_id, service=service, date=date, time=time, staff=staff,
                                customer_name=customer_name or old.customer_name, phone=phone)
@@ -230,7 +230,7 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
         except LedgerError as exc:
             backend.cancel(tenant_id, new.booking_id)
             return ToolResult("reschedule_appointment", ok=False, error=str(exc),
-                              spoken="Badalne se pehle ek baar haan bol dijiye.")
+                              spoken=_p("move_need_yes", "Badalne se pehle ek baar haan bol dijiye."))
         backend.cancel(tenant_id, old.booking_id)
         if code:
             backend.conn.execute("UPDATE bookings SET receipt_code=? WHERE tenant_id=? AND booking_id=?",

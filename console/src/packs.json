@@ -1053,7 +1053,7 @@
     }
    ],
    "refusal_line": "Ye doctor hi dekh kar bata payenge — main aapka slot laga deta hoon.",
-   "escalation_line": "Ye emergency lag rahi hai. Main abhi aapko clinic par jod raha hoon, line par rahiye.",
+   "escalation_line": "Main aapki baat abhi clinic staff tak pahuncha raha hoon; woh aapko jaldi call karenge.",
    "after_hours_line": "Abhi hum band hain, isliye main kisi ko jod nahi sakta. {contact}Maine aapki baat urgent callback ke liye note kar li hai; khulte hi sabse pehle aapko call aayega.",
    "emergency_contact": "turant 108 par call kijiye ya nazdeeki hospital jaiye.",
    "closing": "Theek hai, milte hain. Apna khayal rakhiye.",

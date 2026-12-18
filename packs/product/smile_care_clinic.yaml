@@ -32,13 +32,16 @@ guardrails:
     - high fever in a child
     - accident, fracture or fainting
   refusal_line: "Ye doctor hi dekh kar bata payenge — main aapka slot laga deta hoon."
-  escalation_line: "Ye emergency lag rahi hai. Main abhi aapko clinic par jod raha hoon, line par rahiye."
+  escalation_line: "Main aapki baat abhi clinic staff tak pahuncha raha hoon; woh aapko jaldi call karenge."
   emergency_contact: "turant 108 par call kijiye ya nazdeeki hospital jaiye."
   rules:
-    - id: clinic.chest
+    - id: emergency.chest
       action: escalate
       match: "(seene|chest|chhati|chaati)\\W+(\\w+\\W+){0,3}(dard|pain|bhaari|jakdan)"
-    - id: clinic.child_fever
+    - id: emergency.breathing
+      action: escalate
+      match: "(saans|sans|saas)\\W+(\\w+\\W+){0,3}(nahi|nhi|phool|ruk|takleef|dikkat)|(behosh|be hosh|unconscious|hosh nahi)"
+    - id: emergency.child_fever
       action: escalate
       match: "(tez|bahut tez|103|104|105|high)\\s+(bukhar|fever)"
 
@@ -84,11 +87,19 @@ visit:
   map_query: "Satya Sai Square, Vijay Nagar, Indore"
   arrive_early_min: 10
   bring:
-    - "Purani parchi aur reports (agar hain)"
-    - "Koi photo ID"
-    - "Insurance card, agar cashless karwana hai (Star Health, HDFC Ergo)"
-  payment: "Clinic par: cash, UPI ya card"
-  change_note: "Time badalna ya cancel karna ho to isi number par call ya WhatsApp karke apna confirmation code bataiye."
+    - "Old prescriptions and reports, if any"
+    - "A photo ID"
+    - "Insurance card, for cashless (Star Health, HDFC Ergo)"
+  payment: "Pay at the clinic: cash, UPI or card"
+  change_note: "To change or cancel, call or WhatsApp the clinic with your confirmation code."
+  hi:
+    address: "Pehli manzil, Satya Sai Square ke paas, Vijay Nagar, Indore (basement mein parking)"
+    bring:
+      - "Purani parchi aur reports (agar hain)"
+      - "Koi photo ID"
+      - "Insurance card, agar cashless karwana hai (Star Health, HDFC Ergo)"
+    payment: "Clinic par: cash, UPI ya card"
+    change_note: "Time badalna ya cancel karna ho to clinic ko call ya WhatsApp karke apna confirmation code bataiye."
 
 hours:
   mon-sat: ["09:00", "20:00", "13:30", "15:00"]

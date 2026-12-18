@@ -24,6 +24,8 @@ export default {
   "Passed to staff": "Insaan ko diya",
   "Declined": "Mana kiya",
   "Caller hung up": "Beech mein kati",
+  "Cancelled a booking": "Booking cancel ki",
+  "The caller cancelled their own booking, with its code or from their own number.": "Caller ne apni booking khud cancel ki, code se ya apne number se.",
   "In progress": "Chal rahi hai",
   "The agent declined one question (such as medicine or a discount); the call went on.": "Agent ne ek sawaal ka jawab dene se mana kiya (jaise dawai ya discount); call aage chalti rahi.",
   "The agent passed the call to staff: an emergency, a complaint, or the caller asked for a person.": "Agent ne call staff ko di: emergency, shikayat, ya caller ne insaan maanga.",

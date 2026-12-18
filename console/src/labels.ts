@@ -6,12 +6,14 @@ import { en, t } from "./i18n";
 export const OUTCOME_LABEL: Record<string, string> = {
   BOOKED: en("Booked"), RESCHEDULED: en("Rescheduled"), FAQ_ANSWERED: en("Answered"), LEAD_CAPTURED: en("Needs a callback"),
   HANDED_OFF: en("Passed to staff"), REFUSED: en("Declined"), ABANDONED: en("Caller hung up"), IN_PROGRESS: en("In progress"),
+  CANCELLED: en("Cancelled a booking"),
 };
 export const OUTCOME_HINT: Record<string, string> = {
   REFUSED: en("The agent declined one question (such as medicine or a discount); the call went on."),
   HANDED_OFF: en("The agent passed the call to staff: an emergency, a complaint, or the caller asked for a person."),
   LEAD_CAPTURED: en("The call could not finish the job; the number is noted and you need to call back."),
   ABANDONED: en("The caller left before a booking or an answer."),
+  CANCELLED: en("The caller cancelled their own booking, with its code or from their own number."),
 };
 export const outcomeLabel = (o: string | null) => {
   const l = OUTCOME_LABEL[o || "IN_PROGRESS"];

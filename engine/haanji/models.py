@@ -28,6 +28,7 @@ class Outcome(str, Enum):
     HANDED_OFF = "HANDED_OFF"
     REFUSED = "REFUSED"          # the agent declined (advice, discount, promise) and the caller left
     ABANDONED = "ABANDONED"
+    CANCELLED = "CANCELLED"      # the caller cancelled their own booking
 
 
 @dataclass

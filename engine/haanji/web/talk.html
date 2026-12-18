@@ -366,7 +366,7 @@
     const [y, mo, d] = b.date.split("-").map(Number), [h, mi] = b.time.split(":").map(Number);
     const start = Date.UTC(y, mo - 1, d, h, mi) - 330 * 60000;         // the clinic's time is IST
     const end = start + (b.duration_min || 30) * 60000;
-    const what = (b.service ? b.service + " – " : "") + b.staff + (b.business ? " (" + b.business + ")" : "");
+    const what = (b.service ? nice(b.service) + " – " : "") + b.staff + (b.business ? " (" + b.business + ")" : "");
     const note = L("Confirmation code ", "Confirmation code ") + b.receipt + (b.visit && b.visit.change_note ? "\n" + b.visit.change_note : "");
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HaanJi//Booking//EN", "BEGIN:VEVENT",
       "UID:" + b.receipt + "@haanji", "DTSTAMP:" + icsStamp(Date.now()), "DTSTART:" + icsStamp(start), "DTEND:" + icsStamp(end),
@@ -374,16 +374,23 @@
       "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(what), "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
   }
+  function nice(service) {
+    const s = String(service || "").replace(/\b(jee|neet|cbse|icse|ib|bp|rct)\b/gi, function (m) { return m.toUpperCase(); });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
   function bookingCard(b) {
     const el = document.createElement("div");
     el.className = "bkcard";
-    const v = b.visit || {};
+    // one language per card: the Hinglish fields when the page is in Hinglish
+    const v = Object.assign({}, b.visit || {}, window.HaanJiLang.get() === "hi" ? ((b.visit || {}).hi || {}) : {});
+    const doctor = (b.role || "doctor") === "doctor";
     const ends = b.duration_min ? "–" + hhmmPlus(b.time, b.duration_min) : "";
-    const ahead = b.ahead === 0 ? L("No appointment before yours with this doctor.", "Is doctor ke saath aapse pehle koi appointment nahi.")
-      : L(b.ahead + " appointment(s) before yours with this doctor.", "Aapse pehle " + b.ahead + " appointment hain.");
+    const who = doctor ? L("this doctor", "is doctor") : L("this teacher", "is teacher");
+    const ahead = b.ahead === 0 ? L("No appointment before yours with " + who + ".", (doctor ? "Is doctor" : "Is teacher") + " ke saath aapse pehle koi appointment nahi.")
+      : L(b.ahead + " appointment(s) before yours with " + who + ".", "Aapse pehle " + b.ahead + " appointment hain.");
     const rows = [];
     function row(label, html) { if (html) rows.push("<dt>" + S.esc(label) + "</dt><dd>" + html + "</dd>"); }
-    row(L("Patient", "Patient"), b.name || b.phone ? S.esc([b.name, b.phone].filter(Boolean).join(" · ")) : "");
+    row(doctor ? L("Patient", "Patient") : L("Student", "Student"), b.name || b.phone ? S.esc([b.name, b.phone].filter(Boolean).join(" · ")) : "");
     if (b.fee_inr != null) {
       const fee = b.fee_inr > 0 ? "₹" + Number(b.fee_inr).toLocaleString("en-IN") : L("Free", "Free");
       row(L("Fee", "Fees"), S.esc(fee + (v.payment ? " · " + v.payment : "")));
@@ -400,11 +407,12 @@
       row(L("Address", "Pata"), S.esc(v.address) + map);
     }
     if (v.bring && v.bring.length) row(L("Bring", "Saath laiye"), "<ul>" + v.bring.map(function (x) { return "<li>" + S.esc(x) + "</li>"; }).join("") + "</ul>");
+    if (v.phone) row(doctor ? L("Clinic", "Clinic") : L("Institute", "Institute"), '<a href="tel:' + S.esc(v.phone.replace(/\s/g, "")) + '">' + S.esc(v.phone) + "</a>");
     const kicker = b.rescheduled ? L("Rescheduled", "Time badal gaya") : L("Booked", "Booking pakki");
     el.innerHTML = '<div class="bk-top"><span class="bk-kicker">' + S.esc(kicker) + "</span>" +
       '<span class="bk-code" title="' + S.esc(L("Confirmation code", "Confirmation code")) + '">' + S.esc(b.receipt) + "</span></div>" +
       '<b class="bk-doc">' + S.esc(b.staff) + "</b>" +
-      ((b.department || b.service) ? '<span class="bk-dept">' + S.esc([b.department, b.service].filter(Boolean).join(" · ")) + "</span>" : "") +
+      ((b.department || b.service) ? '<span class="bk-dept">' + S.esc([b.department, nice(b.service)].filter(Boolean).join(" · ")) + "</span>" : "") +
       '<span class="bk-when">' + S.esc(fullDate(b.date) + " · " + b.time + ends) + "</span>" +
       (rows.length ? "<dl>" + rows.join("") + "</dl>" : "") +
       (b.prep_note ? '<div class="bk-prep">' + S.esc(b.prep_note) + "</div>" : "") +

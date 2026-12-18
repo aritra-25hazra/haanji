@@ -663,3 +663,34 @@ def phone_attempt(text: str) -> bool:
     if extract_phone(text):
         return False
     return any(len(re.sub(r"\D", "", run)) >= 5 for run in _DIGITS_RUN.findall(text))
+
+
+# The caller's language, from the words they use. Only a Hinglish shop
+# switches, and only on clear evidence: "yes" or a name keeps the last choice.
+_EN_WORDS = {
+    "i", "want", "to", "book", "an", "appointment", "for", "my", "he", "she", "has", "have", "is", "the", "a",
+    "need", "tomorrow", "today", "morning", "evening", "afternoon", "please", "yes", "can", "you", "what",
+    "when", "where", "how", "much", "son", "daughter", "child", "fever", "pain", "cancel", "booking", "first",
+    "one", "second", "available", "open", "hello", "thanks", "thank", "okay", "works", "fine", "sure", "would",
+    "like", "could", "will", "with", "at", "on", "it", "me", "of", "and", "does", "do", "there", "any", "which",
+    "consultation", "dentist", "checkup", "after", "next", "week", "monday", "tuesday", "wednesday", "thursday",
+    "friday", "saturday", "sunday", "am", "pm", "that", "this", "time", "slot", "doctor", "see", "visit", "our",
+    "we", "your", "name", "number", "it's", "i'm", "please", "evening", "noon", "free", "fees", "fee", "cost",
+    "tooth", "toothache", "cough", "cold", "headache", "stomach", "back", "knee", "wife", "husband", "mother",
+    "father", "mom", "dad", "baby", "kid", "no", "not", "don't", "dont", "instead", "other", "another", "change"}
+_HI_WORDS = {
+    "hai", "hain", "chahiye", "kal", "aaj", "parso", "nahi", "nahin", "haan", "ji", "mujhe", "mera", "meri", "mere",
+    "ka", "ki", "ke", "ko", "se", "mein", "aap", "aapka", "theek", "thik", "karna", "karni", "dikhana", "subah",
+    "shaam", "dopahar", "baje", "kya", "kab", "kitna", "kitni", "kitne", "kaise", "kahan", "wala", "wali", "bhi",
+    "dijiye", "kijiye", "karo", "kar", "liye", "bukhar", "dard", "daant", "bachche", "chalega", "accha", "achha",
+    "pehla", "doosra", "naam", "hoon", "tha", "thi", "raha", "rahi", "lagwana", "milega", "milegi", "batao"}
+
+
+def caller_language(text: str) -> str | None:
+    w = words(text)
+    en, hi = len(w & _EN_WORDS), len(w & _HI_WORDS)
+    if hi == 0 and en >= 2:
+        return "english"
+    if hi >= 1 and hi >= en:
+        return "hinglish"
+    return None

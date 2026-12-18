@@ -889,6 +889,10 @@ async def _new_session(pack_id: str, channel: str, phone: str | None, *, verifie
     sid = uuid.uuid4().hex[:16]
     if channel == "WHATSAPP":
         session.ctx.flags["chat"] = True            # a booking closes a chat; no "aur kuch?" left hanging
+        chat = _chat_words(session.ctx.last_agent_utterance)  # a chat is not a call
+        session.ctx.last_agent_utterance = chat
+        if session.ctx.turns:
+            session.ctx.turns[-1].text = chat
     holder = Holder(session, rt, channel, phone)
     _sessions[sid] = holder
     publish("session.started", sid=sid, pack=pack_id, channel=channel, phone=_mask(phone),
@@ -968,7 +972,9 @@ def _card(holder: Holder, new_receipts: list[str]) -> dict[str, Any] | None:
                   "fee_inr": spec.price_inr if spec else None, "prep_note": spec.prep_note if spec else None,
                   "token_code": d.code if d else None,
                   "visit": {"address": v.address, "map_query": v.map_query, "arrive_early_min": v.arrive_early_min,
-                            "bring": v.bring, "payment": v.payment, "change_note": v.change_note}}
+                            "bring": v.bring, "payment": v.payment, "change_note": v.change_note,
+                            "phone": v.phone, "hi": v.hi},
+                  "role": pack.staff_role}
     return {"offered": offered, "booked": booked} if offered or booked else None
 
 
@@ -983,13 +989,58 @@ def _provisional_outcome(session: CallSession) -> str | None:
 
 
 def receipt_link(pack_id: str, code: str) -> str:
-    """The customer's own proof: the public verifier, opened on their receipt."""
-    return f"{PUBLIC_URL}/verify?code={code}&pack={pack_id}"
+    """The customer's own proof: the public verifier, opened on their receipt,
+    on the shop's own console address when there is one."""
+    console = (os.environ.get("HAANJI_CONSOLE_URL") or "").rstrip("/")
+    base = f"{console}/engine" if console else PUBLIC_URL
+    return f"{base}/verify?code={code}&pack={pack_id}"
 
 
-def receipt_note(pack_id: str, codes: list[str]) -> str:
+def receipt_note(pack_id: str, codes: list[str], english: bool = False) -> str:
     links = "\n".join(receipt_link(pack_id, c) for c in codes)
-    return f"Aapki booking ki receipt (kabhi bhi verify kar sakte hain):\n{links}"
+    head = "Your booking receipt (you can check it any time):" if english else \
+        "Aapki booking ki receipt (kabhi bhi verify kar sakte hain):"
+    return f"{head}\n{links}"
+
+
+def _chat_words(text: str) -> str:
+    """The call's greeting and notice, worded for a chat."""
+    return (text.replace("ke liye call kiya?", "ke liye message kiya?")
+                .replace("Ye call quality aur record ke liye save hoti hai.", "Ye chat record ke liye save hoti hai.")
+                .replace("This call is recorded", "This chat is recorded"))
+
+
+def booking_details(b: dict[str, Any], english: bool) -> str:
+    """The web booking card, as chat text: fee, when to come, where, what to bring."""
+    v = dict(b.get("visit") or {})
+    if not english:
+        v.update({k: x for k, x in (v.get("hi") or {}).items() if x})
+    lines: list[str] = []
+    if b.get("fee_inr") is not None:
+        fee = ("free" if english else "free") if not b["fee_inr"] else f"₹{b['fee_inr']:,}"
+        lines.append(("Fee: " if english else "Fees: ") + fee + (f" ({v['payment']})" if v.get("payment") else ""))
+    early = int(v.get("arrive_early_min") or 0)
+    if early and b.get("time"):
+        h, m = (int(x) for x in b["time"].split(":"))
+        at = (h * 60 + m - early) % 1440
+        hhmm = f"{at // 60:02d}:{at % 60:02d}"
+        token = f" ({b['token_code']}-…)" if b.get("token_code") else ""
+        lines.append(f"Please arrive by {hhmm} and check in at reception for your token{token}." if english else
+                     f"{hhmm} tak pahunchiye aur reception par check-in karke token lijiye{token}.")
+    if v.get("address"):
+        lines.append(("Address: " if english else "Pata: ") + v["address"])
+    if v.get("map_query"):
+        from urllib.parse import quote
+        lines.append("Map: https://www.google.com/maps/search/?api=1&query=" + quote(v["map_query"]))
+    if v.get("bring"):
+        lines.append(("Bring: " if english else "Saath laiye: ") + "; ".join(v["bring"]))
+    if b.get("prep_note"):
+        lines.append(b["prep_note"])
+    if v.get("phone"):
+        lines.append(("Clinic: " if english else "Clinic ka number: ") + v["phone"])
+    if v.get("change_note"):
+        lines.append(v["change_note"])
+    return "\n".join(lines)
 
 
 async def _push_calendar(holder: Holder, codes: list[str]) -> None:
@@ -1170,6 +1221,8 @@ def _push_outcome(holder: Holder, report) -> None:
     titles = {"BOOKED": "Nayi booking", "RESCHEDULED": "Booking badli", "LEAD_CAPTURED": "Callback chahiye",
               "HANDED_OFF": "Call aapke liye"}
     title = titles.get(report.outcome.value)
+    if any(str(getattr(t, "guard", "") or "").startswith("emergency.") for t in report.turns):
+        title = "URGENT: emergency call"                 # on top of everything else on the owner's phone
     if not title or push.count(holder.rt.pack_id) == 0:
         return
     body = f"{holder.channel.lower()} · {_mask(holder.phone) or 'number nahi'} · {len(report.turns)} turns"
@@ -1281,6 +1334,19 @@ def _visitor_since(pack: str, phone: str, token: str | None) -> str | None:
     return since
 
 
+def _recent_chat(rows: list[dict[str, Any]], minutes: int = 30) -> bool:
+    """Whether this thread had a message in the last half hour."""
+    if not rows:
+        return False
+    try:
+        last = dt.datetime.fromisoformat(str(rows[-1]["at"]).replace("Z", "+00:00"))
+    except (KeyError, ValueError):
+        return False
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=dt.timezone.utc)
+    return dt.datetime.now(dt.timezone.utc) - last < dt.timedelta(minutes=minutes)
+
+
 async def _wa_turn(pack_id: str, phone: str, text: str, *, verified: bool = True) -> list[dict[str, Any]]:
     """One inbound WhatsApp message -> the agent's replies. Shared by the
     simulator and the real Meta webhook, so the demo and production run the
@@ -1291,11 +1357,13 @@ async def _wa_turn(pack_id: str, phone: str, text: str, *, verified: bool = True
     sid = _wa_sessions.get(key)
     holder = _sessions.get(sid) if sid else None
     if holder is None:
+        recent = store.wa_thread(pack_id, phone)[-3:-1]
         sid, holder = await _new_session(pack_id, "WHATSAPP", phone, verified=verified)
         _wa_sessions[key] = sid
-        greeting = holder.session.ctx.last_agent_utterance
-        store.add_wa(pack_id, phone, "out", greeting)
-        replies.append({"text": greeting})
+        if not _recent_chat(recent):                    # mid-thread: no second "Haanji, …" greeting
+            greeting = holder.session.ctx.last_agent_utterance
+            store.add_wa(pack_id, phone, "out", greeting)
+            replies.append({"text": greeting})
     holder.last_used = time.monotonic()
     if holder.human:
         _human_turn(sid, holder, text)
@@ -1311,7 +1379,10 @@ async def _wa_turn(pack_id: str, phone: str, text: str, *, verified: bool = True
         text_out = record.said
         links = await _after_turn(holder, record, payload)
         if payload["receipts"]:
-            text_out = f"{record.said}\n\n{receipt_note(pack_id, payload['receipts'])}"
+            english = holder.session.ctx.flags.get("lang") == "english"
+            booked = (payload.get("card") or {}).get("booked")
+            details = f"\n\n{booking_details(booked, english)}" if booked else ""
+            text_out = f"{record.said}{details}\n\n{receipt_note(pack_id, payload['receipts'], english)}"
             if links:
                 text_out += "\n\n" + payment_note(links)
         store.add_wa(pack_id, phone, "out", text_out,

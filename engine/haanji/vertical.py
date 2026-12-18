@@ -90,6 +90,8 @@ class Visit:
     bring: list[str] = field(default_factory=list)
     payment: str = ""                # e.g. "Cash, UPI or card at the counter"
     change_note: str = ""            # how to reschedule or cancel
+    phone: str = ""                  # the shop's number, printed on the card when set
+    hi: dict = field(default_factory=dict)   # the same fields in Hinglish, for a Hinglish reader
 
 
 @dataclass
@@ -307,7 +309,8 @@ def from_dict(data: dict[str, Any]) -> Pack:
     pack.visit = Visit(address=str(v.get("address") or ""), map_query=str(v.get("map_query") or ""),
                        arrive_early_min=int(v.get("arrive_early_min") or 0),
                        bring=[str(x) for x in (v.get("bring") or [])],
-                       payment=str(v.get("payment") or ""), change_note=str(v.get("change_note") or ""))
+                       payment=str(v.get("payment") or ""), change_note=str(v.get("change_note") or ""),
+                       phone=str(v.get("phone") or ""), hi=dict(v.get("hi") or {}))
     return pack
 
 

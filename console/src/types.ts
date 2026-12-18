@@ -91,10 +91,10 @@ export interface Insights {
 /** How a call ended. REFUSED (1.1): the agent declined and the caller went no further. */
 export type Outcome =
   | "BOOKED" | "RESCHEDULED" | "FAQ_ANSWERED" | "LEAD_CAPTURED" | "HANDED_OFF"
-  | "REFUSED" | "ABANDONED" | "IN_PROGRESS";
+  | "REFUSED" | "ABANDONED" | "CANCELLED" | "IN_PROGRESS";
 
 export const OUTCOMES: Outcome[] = [
-  "BOOKED", "RESCHEDULED", "FAQ_ANSWERED", "LEAD_CAPTURED", "HANDED_OFF", "REFUSED", "ABANDONED", "IN_PROGRESS",
+  "BOOKED", "RESCHEDULED", "FAQ_ANSWERED", "LEAD_CAPTURED", "HANDED_OFF", "REFUSED", "ABANDONED", "CANCELLED", "IN_PROGRESS",
 ];
 
 /** One row of the engine's `calls` table. */

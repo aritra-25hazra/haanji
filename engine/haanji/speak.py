@@ -6,6 +6,16 @@ nau baje", not "2026-09-08 09:30". The ledger stores the machine form; only
 the spoken layer is idiomatic."""
 from __future__ import annotations
 import datetime as dt
+from contextvars import ContextVar
+
+# The language this caller writes in, for this turn. A Hinglish pack answers
+# an English caller in English; every other pack keeps its own language.
+CALLER_LANG: ContextVar[str | None] = ContextVar("caller_lang", default=None)
+
+
+def effective(lang: str) -> str:
+    over = CALLER_LANG.get()
+    return over if over and lang == "hinglish" else lang
 
 HALVES = {30: "saade ", 15: "sava ", 45: "paune "}
 
@@ -299,13 +309,108 @@ CALL_LINES: dict[str, dict[str, str]] = {
 for _lang, _lines in CALL_LINES.items():
     LANG[_lang].update(_lines)
 
+# English, for a caller who writes in English to a Hinglish shop.
+LANG["english"] = {
+    "today": "today", "tomorrow": "tomorrow", "day_after": "the day after tomorrow",
+    "morning_w": "morning", "afternoon_w": "afternoon", "evening_w": "evening",
+    "ai_note": "I'm the AI assistant here.",
+    "ai_disclosure": "I'm the AI assistant at {business}. I can put you through to the staff if you like.",
+    "anything_else": "Anything else I can help with?",
+    "more_help": "Anything else you'd like to ask?",
+    "ask_booking_number": "Sure. Please tell me the number the booking was made with.",
+    "ask_code": "For your safety, please tell me the booking's confirmation code (like 2504-7863).",
+    "ask_date": "Which date or day? For example 'tomorrow', 'Monday' or 'the 15th'.",
+    "ask_day": "Sure. Which day shall I look at?",
+    "ask_department": "Which one is it for: {depts}?",
+    "ask_department_doctor": "What is the problem? We have doctors for {depts}.",
+    "ask_name": "What name shall I book it under?",
+    "ask_name_number": "Just tell me your name and mobile number, please.",
+    "ask_number": "{name}, just your mobile number, please.",
+    "ask_period": "Okay. Morning, afternoon or evening: which suits you?",
+    "ask_queue_number": "Sure. Please tell me the number your token or booking is on.",
+    "ask_service": "Sure. Which service do you need: {services}, or something else?",
+    "ask_service_examples_doctor": "Just tell me the problem in a line, like 'fever', 'toothache' or 'my child's vaccination'.",
+    "ask_service_examples_course": "Just tell me the course, like {names}.",
+    "ask_service_giveup": "Sorry, I couldn't quite follow. Please give me your name and number, and reception will call you with the right time.",
+    "cancel_kept": "Okay, your booking stays as it is. Anything else I can help with?",
+    "cancel_ask": "Shall I cancel your booking {booking}? Please say yes or no.",
+    "cancel_ask_plain": "Shall I cancel your booking? Please say yes or no.",
+    "cancel_thanks": "Thank you. ",
+    "cancel_done": "Your {when} booking is cancelled.",
+    "cancel_none": "I couldn't find a booking on this number.",
+    "cancel_need_yes": "Please say yes once before I cancel.",
+    "changed": "Okay, let's change it. Which day or time would you like?",
+    "closed_day": "We are closed that day.",
+    "closed_on": "We are closed {day}.",
+    "closed_now": "The clinic has closed for today.",
+    "code_not_found": "I couldn't find a booking with that code. Please give me your name and number, and we'll call you back to sort it out.",
+    "confirm": "Let me read that back: {what}, {when}{who}, under the name {name}{digits}.{fee} Shall I confirm?",
+    "with": " with {staff}",
+    "digits": ", mobile ending {digits}",
+    "fee": " The fee is {fee}, paid at the clinic.",
+    "found_booking": "I found your {service} booking for {when}.",
+    "full_on": "{day} is fully booked.",
+    "leave_details": " Please give me your name and number, and we'll call you to fix a time.",
+    "no_booking": "There's no booking on this number. Shall I make a new one?",
+    "no_slot_at": "{at} isn't free. Would {alt} work?",
+    "no_slot_at_none": "{at} isn't free, and nothing else is free that day.",
+    "no_slot_at_none_day": "{at} isn't free, and nothing else is free {day}.",
+    "no_slots": "Nothing is free that day.",
+    "no_info": "I don't have that information. Please give me your name and number, and the team will call you.",
+    "generic_help": "I can book an appointment or answer a question. What do you need?",
+    "offer": "{when} is free, with {staff}.",
+    "offer_alt": " Or {alt}.",
+    "offer_alt_with": " Or {alt}, with {staff}.",
+    "offer_ok": " Does that work?",
+    "party_for": " for {n} people",
+    "past_day": "That day has already gone. Which day shall I look at?",
+    "period_relaxed": "Nothing is free in the {period}.",
+    "phone_give_up": "I can't get the number right. I'll pass your message to the staff; you can also WhatsApp this number.",
+    "phone_invalid": "The number should have 10 digits and start with 6, 7, 8 or 9. Please say it again.",
+    "slot_free": "{when} is free with {staff}.",
+    "staff_free_lead": "Here are {staff}'s free times.",
+    "staff_hours": "{staff} sees patients whenever the clinic is open: {hours}.",
+    "staff_not_for": "{person} is in {dept}; {service} is done by {others}.",
+    "unknown_staff": "{name} doesn't work here. {ask}",
+    "yes_or_no": "Just say yes or no, and I'll confirm.",
+    "booked": "Done. {when}, with {staff}.",
+    "booked_code": " Your confirmation code is {code}.",
+    "lead_saved": "I've noted your number; our team will call you.",
+    "waitlisted": " If a slot frees up that day, we'll WhatsApp you first.",
+    "party_together": " For {n} people, together.",
+    "party_sequence": " For {n} people, one after another: {times}.",
+    "rescheduled": "Changed. Your booking is now {when}, with {staff}.",
+    "slot_gone": "That slot just went. Shall we look at another one?",
+    "booking_failed": "That slot couldn't be booked; let's look at another.",
+    "emergency_intro": "This sounds like an emergency.",
+    "emergency_contact": "Call 108 right away or go to the nearest hospital.",
+    "emergency_open": "I'm alerting the clinic staff now as well.",
+    "emergency_closed": "The clinic is closed right now; I've noted this as an urgent callback, and you'll be called first when it opens.",
+    "closing": "Thank you. Take care.",
+    "price_is": "{service} costs {price}.",
+    "cancel_booking_desc": "for {when} with {staff}",
+    "to_day": "to",
+    "hours_span": "{days}, {open} to {close}",
+    "hours_more": "; {day}, {open} to {close}",
+    "move_none": "I can't find that booking any more.",
+    "move_need_yes": "Please say yes once before I change it.",
+    "examples_doctor": "Just tell me the problem in a line, like 'fever', 'toothache' or 'my child's vaccination'.",
+}
+
+CALL_LINES["english"] = {k: LANG["english"][k] for k in (
+    "ai_note", "ai_disclosure", "anything_else", "ask_number", "phone_invalid", "phone_give_up", "slot_free")}
+
 
 def phrase(lang: str, key: str, default: str) -> str:
-    return LANG.get(lang, {}).get(key, default)
+    return LANG.get(effective(lang), {}).get(key, default)
 
 
 def spoken_time(hhmm: str, lang: str = "hinglish") -> str:
+    lang = effective(lang)
     h, m = (int(x) for x in hhmm.split(":"))
+    if lang == "english":
+        h12 = h % 12 or 12
+        return f"{h12}{'' if m == 0 else f':{m:02d}'} {'am' if h < 12 else 'pm'}"
     t = LANG.get(lang, {})
     parts = (t.get("morning", "subah"), t.get("afternoon", "dopahar"),
              t.get("evening", "shaam"))
@@ -324,9 +429,12 @@ def spoken_time(hhmm: str, lang: str = "hinglish") -> str:
 
 
 def spoken_date(iso_or_token: str, today: dt.date, resolve, lang: str = "hinglish") -> str:
+    lang = effective(lang)
     t = LANG.get(lang, {})
     day = dt.date.fromisoformat(resolve(iso_or_token))
     delta = (day - today).days
+    if lang == "english" and delta not in (0, 1):
+        return day.strftime("%A") if 2 <= delta <= 6 else day.strftime("%-d %B")
     if delta == 0:
         return t.get("today", "aaj")
     if delta == 1:
@@ -339,8 +447,9 @@ def spoken_date(iso_or_token: str, today: dt.date, resolve, lang: str = "hinglis
 
 
 def rupees(n: int | None) -> str:
+    english = CALLER_LANG.get() == "english"
     if n is None:
-        return "charge counter par bata denge"
+        return "told at the counter" if english else "charge counter par bata denge"
     if n == 0:
-        return "bilkul free"
-    return f"{n:,} rupaye"
+        return "free" if english else "bilkul free"
+    return f"₹{n:,}" if english else f"{n:,} rupaye"

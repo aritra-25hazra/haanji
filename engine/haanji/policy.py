@@ -21,7 +21,7 @@ from . import nlu
 from .adapters import LLMTurn
 from .backend.local import LocalBackend
 from .models import ConversationContext, Outcome, ToolCall, ToolResult
-from .speak import phrase, spoken_date, spoken_time
+from .speak import CALLER_LANG, phrase, rupees, spoken_date, spoken_time
 from .vertical import Pack
 
 GOODBYE = nlu.FAREWELL_WORDS
@@ -36,6 +36,10 @@ _NOT_A_NAME = {"ko", "se", "ka", "ki", "ke", "sahab", "saheb", "sahib", "ji", "n
 # "Dr Mehta kab milenge / baithte hain / free hain": a question about a doctor's free time.
 _WHEN_FREE = {"milenge", "milegi", "baithte", "baithti", "aate", "aati", "available", "free", "khaali", "kab"}
 _UNSURE = {"pata", "maloom", "malum", "sure", "idea", "samajh"}
+_WEEKDAY_WORDS = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+                  "somvar", "somvaar", "mangalvar", "mangalvaar", "budhvar", "budhvaar", "guruvar", "guruvaar",
+                  "shukravar", "shukravaar", "shanivar", "shanivaar", "ravivar", "ravivaar", "itvaar", "itwar"}
+_HOURS_WORDS = {"timing", "timings", "hours", "baithte", "baithti", "tak"}
 _PRICE = {"fees", "fee", "price", "charge", "charges", "kitni", "rate", "cost", "daam", "paisa", "paise"}
 _FILLER = {"mujhe", "mera", "meri", "mere", "hai", "hain", "ke", "ka", "ki", "ko", "liye", "se", "aur", "bhi",
            "please", "ji", "i", "want", "to", "a", "an", "the", "for", "my", "need", "doctor", "dr"}
@@ -69,7 +73,12 @@ class DialoguePolicy:
             base = self.pack.persona.greeting
             opener = base.split(".")[0] if "." in base else base
             line = f"{opener}. {first} ji, wapas swagat hai!"
-            if customer.get("last_service"):
+            if customer.get("upcoming"):
+                u = customer["upcoming"]                  # still to come: never "pichhli baar"
+                line += " " + self._p("upcoming", "Aapki {when} {staff} ke saath booking hai.").format(
+                    when=f"{_spoken_date(u['date'], self.backend, self.lang)} {_spoken_time(u['time'], self.lang)}",
+                    staff=u["staff"])
+            elif customer.get("last_service"):
                 line += f" Pichhli baar {customer['last_service']} karaya tha."
             return self._with_ai_note(line + " Aaj kya madad karun?")
         return self._with_ai_note(self.pack.persona.greeting)
@@ -84,6 +93,8 @@ class DialoguePolicy:
         return f"{first}. {note} {rest}".strip() if dot else f"{greeting} {note}"
 
     def closing(self) -> str:
+        if CALLER_LANG.get() == "english" and self.lang == "hinglish":
+            return phrase("english", "closing", self.pack.persona.closing)
         return self.pack.persona.closing
 
     # -------------------------------------------------------------- listening
@@ -105,6 +116,7 @@ class DialoguePolicy:
             ctx.service = service
         w = nlu.words(text)
         if w & nlu.DATE_WORDS:
+            ctx.flags["said_weekday"] = bool(w & _WEEKDAY_WORDS)
             new_date = nlu.normalise_date(text, ctx.date, self.backend.today)
             if new_date is None and nlu.date_unclear(text):
                 ctx.flags["date_unclear"] = True
@@ -279,14 +291,14 @@ class DialoguePolicy:
                 return gate
             ctx.flags.pop("await_cancel", None)
             ctx.pending_confirmation = {"action": "cancel_appointment", "args": self._cancel_args(ctx)}
-            return LLMTurn(say="Aapki booking cancel kar dun? Haan ya na bol dijiye.")
+            return LLMTurn(say=self._cancel_question(ctx))
         if ctx.flags.get("await_cancel") and ctx.customer_phone:
             gate = self._identity_gate(ctx, "cancel")
             if gate is not None:
                 return gate
             ctx.flags.pop("await_cancel", None)
             ctx.pending_confirmation = {"action": "cancel_appointment", "args": self._cancel_args(ctx)}
-            return LLMTurn(say="Aapki booking cancel kar dun? Haan ya na bol dijiye.")
+            return LLMTurn(say=self._cancel_question(ctx))
 
         # 4b. Rescheduling: find the booking, then run the ordinary slot flow
         #     with the write parked behind reschedule_appointment.
@@ -337,7 +349,11 @@ class DialoguePolicy:
                     and not (w5 & _PRICE) and not ctx.time:
                 if not ctx.date:
                     ctx.date = self.backend.today.isoformat()
-                ctx.flags["reschedule_lead"] = self._p("staff_free_lead", "{staff} ke slot dekh liye.").format(staff=ctx.staff)
+                lead = self._p("staff_free_lead", "{staff} ke slot dekh liye.").format(staff=ctx.staff)
+                if w5 & _HOURS_WORDS or re.search(r"\b(kab tak|kitne baje tak|till when|until when|what time)\b", text.lower()):
+                    lead = self._p("staff_hours", "{staff} clinic khulne ke poore time baithte hain: {hours}.").format(
+                        staff=ctx.staff, hours=self._hours_text())
+                ctx.flags["reschedule_lead"] = lead
                 return self._advance_booking(ctx)
 
         # 6. A question that is not a booking request.
@@ -363,8 +379,8 @@ class DialoguePolicy:
             return LLMTurn(tool_calls=[ToolCall("search_knowledge", {"query": text.strip()})])
         if w & nlu.QUESTION_WORDS:
             return LLMTurn(tool_calls=[ToolCall("search_knowledge", {"query": text.strip()})])
-        return LLMTurn(say="Main appointment book kar sakta hoon ya jaankari de sakta hoon. "
-                           "Aapko kya chahiye?")
+        return LLMTurn(say=self._p("generic_help", "Main appointment book kar sakta hoon ya jaankari de sakta hoon. "
+                                                    "Aapko kya chahiye?"))
 
     # ------------------------------------------------------- after tool calls
     def after_tools(self, text: str, ctx: ConversationContext,
@@ -392,7 +408,7 @@ class DialoguePolicy:
                 return LLMTurn(say=f"{r.spoken} {self._p('anything_else', 'Aur kuch madad chahiye?')}")
             ctx.time = None
             ctx.last_offered_slots = []
-            return LLMTurn(say=r.spoken or "Wo slot abhi nahi ho paya, doosra dekh lete hain.")
+            return LLMTurn(say=r.spoken or self._p("booking_failed", "Wo slot abhi nahi ho paya, doosra dekh lete hain."))
 
         if "queue_status" in by_name:
             ctx.answered_questions += 1
@@ -412,7 +428,7 @@ class DialoguePolicy:
         if "cancel_appointment" in by_name:
             r = by_name["cancel_appointment"]
             ctx.pending_confirmation = None
-            ctx.outcome = Outcome.HANDED_OFF if not r.ok else ctx.outcome
+            ctx.outcome = Outcome.HANDED_OFF if not r.ok else Outcome.CANCELLED
             return LLMTurn(say=f"{r.spoken} {self.closing()}", end_call=r.ok)
 
         if "capture_lead" in by_name:
@@ -442,7 +458,7 @@ class DialoguePolicy:
                     # a later day than the one asked for: offer it, the caller says yes
                     ctx.time = None
                     ctx.last_offered_slots = slots[:1]
-                    when = (f"{_spoken_date(slots[0]['date'], self.backend, self.lang).capitalize()} "
+                    when = (f"{self._offer_day(slots[0]['date'], ctx).capitalize()} "
                             f"{_spoken_time(slots[0]['time'], self.lang)}")
                     return LLMTurn(say=self._p("offer", "{when} khaali hai, {staff} ke saath.").format(
                         when=when, staff=slots[0]["staff"]) + self._p("offer_ok", " Chalega?"))
@@ -483,9 +499,11 @@ class DialoguePolicy:
                 ctx.period = None
                 return LLMTurn(tool_calls=[ToolCall("check_availability", self._avail_args(ctx))])
             if not slots:
-                day = self._day_word(ctx).capitalize()
+                day = self._day_word(ctx)
                 reason = (self._p("closed_on", "{day} hum band rehte hain.").format(day=day) if data.get("closed")
+                          else self._p("closed_now", "Aaj clinic band ho chuka hai.") if self._closed_for_today(ctx)
                           else self._p("full_on", "{day} ke sab slot bhar gaye hain.").format(day=day))
+                reason = reason[0].upper() + reason[1:]
                 nxt = self._next_day(ctx, reason)
                 if nxt:
                     return nxt
@@ -501,15 +519,19 @@ class DialoguePolicy:
                     "karke time set kar denge."))
             ctx.last_offered_slots = slots
             first = slots[0]
-            when = (f"{_spoken_date(first['date'], self.backend, self.lang).capitalize()} "
+            when = (f"{self._offer_day(first['date'], ctx).capitalize()} "
                     f"{_spoken_time(first['time'], self.lang)}")
             line = self._p("offer", "{when} khaali hai, {staff} ke saath."
                            ).format(when=when, staff=first["staff"])
             if ctx.party_size > 1:
                 line += self._p("party_for", " {n} logon ke liye").format(n=ctx.party_size) + "."
             if len(slots) > 1:
-                line += self._p("offer_alt", " Ya phir {alt}."
-                                ).format(alt=_spoken_time(slots[1]["time"], self.lang))
+                if slots[1].get("staff") and slots[1]["staff"] != first["staff"]:
+                    line += self._p("offer_alt_with", " Ya phir {alt}, {staff} ke saath.").format(
+                        alt=_spoken_time(slots[1]["time"], self.lang), staff=slots[1]["staff"])
+                else:
+                    line += self._p("offer_alt", " Ya phir {alt}."
+                                    ).format(alt=_spoken_time(slots[1]["time"], self.lang))
             relaxed = ctx.flags.pop("period_relaxed", None)
             if relaxed:
                 line = self._p("period_relaxed", "{period} mein jagah nahi hai.").format(period=relaxed.capitalize()) + " " + line
@@ -533,14 +555,14 @@ class DialoguePolicy:
                 return LLMTurn(tool_calls=[ToolCall("quote_price", {"service": ctx.service})])
             ctx.flags["await_details"] = True
             ctx.flags["lead_intent"] = "enquiry"
-            return LLMTurn(say="Ye jaankari mere paas nahi hai. Naam aur number de dijiye, "
-                               "team aapko call kar legi.")
+            return LLMTurn(say=self._p("no_info", "Ye jaankari mere paas nahi hai. Naam aur number de dijiye, "
+                                                   "team aapko call kar legi."))
 
         if "quote_price" in by_name:
             r = by_name["quote_price"]
             if r.ok:
                 ctx.answered_questions += 1
-            return LLMTurn(say=f"{r.spoken} {MORE_HELP}")
+            return LLMTurn(say=f"{r.spoken} {self._p('more_help', MORE_HELP)}")
 
         if "lookup_customer" in by_name:
             r = by_name["lookup_customer"]
@@ -619,13 +641,73 @@ class DialoguePolicy:
 
     def _examples(self) -> str:
         if self.pack.staff_role == "doctor":
-            return ("Bas ek line mein takleef bata dijiye, jaise 'bukhar hai', 'daant mein dard hai' "
-                    "ya 'bachche ka teeka lagwana hai'.")
-        names = [d.name for d in self.pack.departments]
-        return "Bas course ka naam bata dijiye, jaise " + ", ".join(f"'{n}'" for n in names[:3]) + "."
+            return self._p("examples_doctor", "Bas ek line mein takleef bata dijiye, jaise 'bukhar hai', 'daant mein dard hai' "
+                                              "ya 'bachche ka teeka lagwana hai'.")
+        names = ", ".join(f"'{d.name}'" for d in self.pack.departments[:3])
+        return self._p("ask_service_examples_course", "Bas course ka naam bata dijiye, jaise {names}.").format(names=names)
+
+    def _hours_text(self) -> str:
+        """'Monday se Saturday subah 9 baje se raat 8 baje tak', from the pack's hours."""
+        days = sorted(self.pack.hours)
+        if not days:
+            return ""
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        first = self.pack.hours[days[0]]
+        same = [d for d in days if self.pack.hours[d][:2] == first[:2]]
+        span = (f"{names[same[0]]} {self._p('to_day', 'se')} {names[same[-1]]}" if len(same) > 1 and same == list(range(same[0], same[-1] + 1))
+                else ", ".join(names[d] for d in same))
+        text = self._p("hours_span", "{days} {open} se {close} tak").format(
+            days=span, open=_spoken_time(first[0], self.lang), close=_spoken_time(first[1], self.lang))
+        for d in days:
+            if d not in same:
+                o, c = self.pack.hours[d][:2]
+                text += self._p("hours_more", "; {day} {open} se {close} tak").format(
+                    day=names[d], open=_spoken_time(o, self.lang), close=_spoken_time(c, self.lang))
+        return text
+
+    def _offer_day(self, iso: str, ctx: ConversationContext) -> str:
+        """A day we moved to on our own is named ("Monday"), never "parso"."""
+        said = _spoken_date(iso, self.backend, self.lang)
+        if ctx.flags.get("days_ahead") and said == self._p("day_after", "parso"):
+            import datetime as _dt
+            return _dt.date.fromisoformat(self.backend.resolve_date(iso)).strftime("%A")
+        return said
+
+    def _closed_for_today(self, ctx: ConversationContext) -> bool:
+        """Asked about today after closing time (or on a day off)."""
+        if not ctx.date or self.backend.resolve_date(ctx.date) != self.backend.today.isoformat():
+            return False
+        if getattr(self.backend, "_now", None) is None and getattr(self.backend, "_today", None) is not None:
+            return False                          # a pinned day with no clock (tests, the benchmark)
+        hours = self.pack.hours.get(self.backend.today.weekday())
+        if not hours:
+            return True
+        now = self.backend.now()
+        return now.hour * 60 + now.minute >= int(hours[1][:2]) * 60 + int(hours[1][3:5])
+
+    def _cancel_question(self, ctx: ConversationContext, thanks: bool = False) -> str:
+        """'Aapki kal subah 9 baje Dr Verma ke saath wali booking cancel kar dun?'"""
+        pre = self._p("cancel_thanks", "Shukriya. ") if thanks else ""
+        b = self.backend.find_booking(self.tenant_id, ctx.customer_phone, ctx.flags.get("identity_code")) \
+            if ctx.customer_phone else None
+        if b is None:
+            return pre + self._p("cancel_ask_plain", "Aapki booking cancel kar dun? Haan ya na bol dijiye.")
+        when = f"{_spoken_date(b.date, self.backend, self.lang)} {_spoken_time(b.time, self.lang)}"
+        desc = self._p("cancel_booking_desc", "{when} {staff} ke saath wali").format(when=when, staff=b.staff)
+        return pre + self._p("cancel_ask", "Aapki {booking} booking cancel kar dun? Haan ya na bol dijiye.").format(booking=desc)
 
     def _day_word(self, ctx: ConversationContext) -> str:
-        return _spoken_date(ctx.date, self.backend, self.lang) if ctx.date else "us din"
+        """'aaj', 'kal', else the day's own name: "parso" for a Sunday the
+        caller called Sunday was correct but unclear."""
+        if not ctx.date:
+            return "us din"
+        import datetime as _dt
+        iso = self.backend.resolve_date(ctx.date)
+        if ctx.flags.get("said_weekday"):
+            return _dt.date.fromisoformat(iso).strftime("%A")      # "Sunday" when they said Sunday
+        if iso in (self.backend.today.isoformat(), (self.backend.today + _dt.timedelta(days=1)).isoformat()):
+            return _spoken_date(ctx.date, self.backend, self.lang)
+        return _dt.date.fromisoformat(iso).strftime("%A")
 
     @staticmethod
     def _content(w: set[str]) -> set[str]:
@@ -700,10 +782,10 @@ class DialoguePolicy:
             if args.get("phone"):
                 ctx.customer_phone = args["phone"]
             if not ctx.customer_phone:
-                return LLMTurn(say="Zaroor. Jis number se booking hui thi wo bata dijiye.")
+                return LLMTurn(say=self._p("ask_booking_number", "Zaroor. Jis number se booking hui thi wo bata dijiye."))
             ctx.pending_confirmation = {"action": "cancel_appointment",
                                         "args": {"phone": ctx.customer_phone}}
-            return LLMTurn(say="Aapki booking cancel kar dun? Haan ya na bol dijiye.",
+            return LLMTurn(say=self._cancel_question(ctx),
                            needs_confirmation=True)
         raise ValueError(f"{action} does not take a confirmation")
 
@@ -724,19 +806,23 @@ class DialoguePolicy:
         what = ctx.service
         if ctx.party_size > 1:
             what += self._p("party_for", " {n} logon ke liye").format(n=ctx.party_size)
+        spec = self.pack.service(ctx.service)
+        fee = (self._p("fee", " Fees {fee} clinic par dena hoga.").format(fee=rupees(spec.price_inr))
+               if self.pack.departments and spec and spec.price_inr and action == "book_appointment" else "")
         if self._p("confirm", ""):
             who = self._p("with", " {staff} er sathe").format(staff=ctx.staff) if ctx.staff else ""
+            digits = self._p("digits", "").format(digits=" ".join(ctx.customer_phone[-4:])) if ctx.customer_phone else ""
             say = self._p("confirm", "").format(
                 what=what,
                 when=f"{_spoken_date(ctx.date, self.backend, self.lang)} "
                      f"{_spoken_time(ctx.time, self.lang)}",
-                who=who, name=ctx.customer_name or "apnar")
+                who=who, name=ctx.customer_name or "apnar", digits=digits, fee=fee)
         else:
             who = f" {ctx.staff} ke saath" if ctx.staff else ""
             digits = f", mobile ke aakhri ank {' '.join(ctx.customer_phone[-4:])}" if ctx.customer_phone else ""
             say = (f"Ek baar dohra deta hoon — {what}, "
                    f"{_spoken_date(ctx.date, self.backend)} {_spoken_time(ctx.time)}{who}, "
-                   f"{ctx.customer_name or 'aapke'} naam se{digits}. Confirm kar dun?")
+                   f"{ctx.customer_name or 'aapke'} naam se{digits}.{fee} Confirm kar dun?")
         return LLMTurn(say=say, needs_confirmation=True)
 
     # ------------------------------------------------- who is on the line
@@ -779,7 +865,7 @@ class DialoguePolicy:
                 ctx.pending_confirmation = {"action": "cancel_appointment",
                                             "args": {"phone": ctx.customer_phone, "identity": "receipt_code",
                                                      "receipt_code": booking.receipt_code}}
-                return LLMTurn(say="Shukriya. Aapki booking cancel kar dun? Haan ya na bol dijiye.")
+                return LLMTurn(say=self._cancel_question(ctx, thanks=True))
             ctx.flags["await_reschedule"] = True
             return self.plan(text, ctx)
         if nlu.is_negative(text) or nlu.is_farewell(text) or (m is None and ctx.flags.get("code_asked")):

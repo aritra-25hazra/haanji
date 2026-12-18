@@ -66,10 +66,17 @@ visit:
   map_query: "C21 Mall, Vijay Nagar, Indore"
   arrive_early_min: 10
   bring:
-    - "Pichhli class ki marksheet"
-    - "Student ke saath ek parent"
-  payment: "Counselling aur demo class free hain"
-  change_note: "Time badalna ya cancel karna ho to isi number par call ya WhatsApp karke apna confirmation code bataiye."
+    - "Last class's marksheet"
+    - "A parent with the student"
+  payment: "Counselling and the demo class are free"
+  change_note: "To change or cancel, call or WhatsApp the institute with your confirmation code."
+  hi:
+    address: "Doosri manzil, C21 Mall ke saamne, Vijay Nagar, Indore"
+    bring:
+      - "Pichhli class ki marksheet"
+      - "Student ke saath ek parent"
+    payment: "Counselling aur demo class free hain"
+    change_note: "Time badalna ya cancel karna ho to institute ko call ya WhatsApp karke apna confirmation code bataiye."
 
 hours:
   mon-sat: ["10:00", "19:00", "13:30", "14:30"]

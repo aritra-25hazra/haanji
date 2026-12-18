@@ -44,6 +44,9 @@
   .mine dt { color: var(--haze); font-size: 13px; }
   .mine dd { margin: 0; }
   tr.mine-row td { background: rgba(245, 185, 30, .18); }
+  .codeform { margin: 14px 0 6px; }
+  .codeform .input { width: 12ch; letter-spacing: .08em; }
+  .mine dd.st-changed { color: #FFB3A3; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -57,6 +60,13 @@
 <main id="main" class="wrap">
   <h1 id="title" data-hi-html="Public &lt;span class=&quot;dev&quot;&gt;सबूत&lt;/span&gt; verifier">Public receipt verifier</h1>
   <p class="sub" id="lede" data-hi-html="Har hash aur har Ed25519 signature &lt;b&gt;aapke browser mein&lt;/b&gt; dobara compute hota hai, server pe bharosa kiye bina. Export load kijiye, verify kijiye, phir kisi field se chhedchhad karke dekhiye ki chain kaise tootti hai.">Every hash and every Ed25519 signature is computed again <b>in your browser</b>, without trusting the server. Load an export, verify it, then change a field and watch the chain break.</p>
+
+  <form id="codeform" class="controls codeform" autocomplete="off">
+    <label class="field"><span data-hi="Apna confirmation code">Your confirmation code</span>
+      <input id="codein" class="input mono" inputmode="text" maxlength="9" placeholder="1234-ABCD" aria-describedby="codehelp"></label>
+    <button type="submit" class="btn btn-primary" data-hi="Booking dekho">See my booking</button>
+    <span id="codehelp" class="tamper-note" data-hi="Booking ke baad mila 8 akshar ka code">The 8-character code you got after booking</span>
+  </form>
 
   <details id="tech" open>
   <summary data-hi="Poora ledger khud verify karo">Verify the whole ledger yourself</summary>
@@ -103,6 +113,7 @@
   const L = window.HaanJiLang.t;
   const $ = function (id) { return document.getElementById(id); };
   let current = null;
+  let stateTitle = null;          // ["This booking was cancelled", "…"] once the chain says so
 
   // Opened from a booking's confirmation link: the customer's receipt comes
   // first, in their words; the full-ledger tools fold away below it.
@@ -110,7 +121,8 @@
   if (askedCode) {
     document.body.classList.add("for-customer");
     const forCustomer = function () {
-      $("title").innerHTML = L('Proof of your booking', 'Aapki booking ka <span class="dev">सबूत</span>');
+      $("title").innerHTML = stateTitle ? S.esc(L(stateTitle[0], stateTitle[1]))
+        : L('Proof of your booking', 'Aapki booking ka <span class="dev">सबूत</span>');
       $("lede").textContent = L("This receipt opened with your confirmation code. VALID above means the booking is exactly what you said yes to, and nobody changed it later.",
                                 "Ye receipt aapke confirmation code se khuli hai. Upar VALID ka matlab: booking bilkul waisi hai jaisi aapne haan boli thi, aur kisi ne use baad mein badla nahi.");
     };
@@ -118,6 +130,7 @@
     forCustomer();
     window.HaanJiLang.onChange(forCustomer);
     $("tech").open = false;
+    $("codeform").hidden = true;
     $("tech").parentNode.insertBefore($("mine"), $("tech"));
     $("tech").parentNode.insertBefore($("verdict"), $("mine"));
   }
@@ -200,13 +213,38 @@
     let args = {}, conf = {};
     try { args = JSON.parse(r.action_args); } catch (e) {}
     try { conf = JSON.parse(r.confirmation); } catch (e) {}
+    // What happened to this booking after it was made: a later cancel or
+    // move names it in its own receipt, so the chain itself says the state.
+    const later = (exp.receipts || []).filter(function (x) { return x.seq > r.seq; }).map(function (x) {
+      let a = {}; try { a = JSON.parse(x.action_args); } catch (e) {}
+      return { x: x, a: a };
+    }).find(function (o) {
+      return args.booking_id && ((o.x.action === "cancel_appointment" && o.a.booking_id === args.booking_id) ||
+                                 (o.x.action === "reschedule_appointment" && o.a.previous_booking_id === args.booking_id));
+    });
+    function stateRow() {
+      if (r.action !== "book_appointment" && r.action !== "reschedule_appointment") return null;
+      if (!later) return [L("Status now", "Abhi ki sthiti"), L("Still booked", "Booking pakki hai")];
+      const lc = (later.x.chain_hash || "").slice(0, 4).toUpperCase() + "-" + (later.x.chain_hash || "").slice(4, 8).toUpperCase();
+      return later.x.action === "cancel_appointment"
+        ? [L("Status now", "Abhi ki sthiti"), L("Cancelled on ", "Cancel hui ") + niceWhen(later.x.occurred_at) + " (" + L("receipt ", "receipt ") + lc + ")", lc]
+        : [L("Status now", "Abhi ki sthiti"), L("Moved to ", "Badal ke ") + niceDate(later.a.date) + " " + niceTime(later.a.time) + " (" + L("receipt ", "receipt ") + lc + ")", lc];
+    }
     function paint(fields, erased) {
       const act = ACTIONS[r.action];
-      const rows = [[L("What", "Kaam"), act ? L(act[0], act[1]) : r.action.replace(/_/g, " ")], ["Service", fields.service], [L("Day", "Din"), niceDate(fields.date)],
+      const st = stateRow();
+      const rows = [[L("What", "Kaam"), act ? L(act[0], act[1]) : r.action.replace(/_/g, " ")]].concat(st ? [st] : []).concat([["Service", fields.service], [L("Day", "Din"), niceDate(fields.date)],
                     ["Time", niceTime(fields.time)], [L("With", "Kiske saath"), fields.staff], [L("Name", "Naam"), erased ? L("(erased)", "(mita diya gaya)") : fields.customer_name],
-                    [L("The agent asked", "Agent ne poocha"), conf.prompt_text], [L("You said", "Aapne kaha"), conf.reply_text], [L("Confirmed at", "Kab confirm hua"), niceWhen(r.occurred_at)]];
+                    [L("The agent asked", "Agent ne poocha"), conf.prompt_text], [L("You said", "Aapne kaha"), conf.reply_text], [L("Confirmed at", "Kab confirm hua"), niceWhen(r.occurred_at)]]);
       $("mine-code").textContent = code + " · seq " + r.seq;
-      $("mine-body").innerHTML = rows.filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + S.esc(x[0]) + "</dt><dd>" + S.esc(String(x[1])) + "</dd>"; }).join("");
+      $("mine-body").innerHTML = rows.filter(function (x) { return x[1]; }).map(function (x) {
+        const link = x[2] ? ' <a href="verify?code=' + encodeURIComponent(x[2]) + "&amp;pack=" + encodeURIComponent($("pack").value) + '">' + S.esc(L("open", "kholo")) + "</a>" : "";
+        return "<dt>" + S.esc(x[0]) + "</dt><dd" + (x[2] ? ' class="st-changed"' : "") + ">" + S.esc(String(x[1])) + link + "</dd>"; }).join("");
+      if (st && st[2] && askedCode) {
+        stateTitle = later.x.action === "cancel_appointment" ? ["This booking was cancelled", "Ye booking cancel ho chuki hai"]
+          : ["This booking was moved", "Is booking ka time badla gaya"];
+        $("title").textContent = L(stateTitle[0], stateTitle[1]);
+      }
       box.hidden = false;
     }
     paint(args, false);
@@ -228,6 +266,14 @@
     await run(exp, L("just loaded from this server", "is server se abhi load hua"));
     if (code) showMine(exp, code);
   }
+  $("codeform").onsubmit = function (e) {
+    e.preventDefault();
+    const raw = $("codein").value.replace(/[^0-9a-f]/gi, "").toUpperCase();
+    if (raw.length !== 8) { $("codein").setCustomValidity(L("The code has 8 letters and digits, like 1234-ABCD.", "Code mein 8 akshar hote hain, jaise 1234-ABCD.")); $("codein").reportValidity(); return; }
+    $("codein").setCustomValidity("");
+    location.search = "?code=" + raw.slice(0, 4) + "-" + raw.slice(4) + "&pack=" + encodeURIComponent($("pack").value);
+  };
+  $("codein").oninput = function () { $("codein").setCustomValidity(""); };
   $("load").onclick = function () { loadLive(null); };
   $("paste").onclick = function () {
     try { run(JSON.parse($("json").value), "pasted export"); }

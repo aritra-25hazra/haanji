@@ -13,7 +13,7 @@ import { OUTCOMES, type LiveEvent, type LiveSession } from "../types";
 
 const SWATCH: Record<string, string> = {
   BOOKED: "var(--leaf-ink)", RESCHEDULED: "var(--leaf)", FAQ_ANSWERED: "var(--cobalt)", LEAD_CAPTURED: "var(--marigold)",
-  HANDED_OFF: "var(--sindoor-ink)", REFUSED: "var(--ink)", ABANDONED: "var(--ink-2)", IN_PROGRESS: "var(--ink-2)",
+  HANDED_OFF: "var(--sindoor-ink)", REFUSED: "var(--ink)", ABANDONED: "var(--ink-2)", CANCELLED: "#5B6A8F", IN_PROGRESS: "var(--ink-2)",
 };
 
 export default function Dashboard() {

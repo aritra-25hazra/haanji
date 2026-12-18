@@ -21,6 +21,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import nlu
 from .adapters import LLMTurn
 from .adapters.factory import make_llm
 from .adapters.mock import MockSTT, MockTTS
@@ -37,6 +38,7 @@ from .policy import DialoguePolicy
 from .pramaan.ledger import Ledger
 from .pramaan.receipt import ConfirmationProof
 from .scenario import Utterance
+from .speak import CALLER_LANG
 from .speculation.engine import SpeculationEngine
 from .speculation.predictor import IntentPredictor
 from .tools import ToolRegistry
@@ -133,6 +135,10 @@ class CallSession:
         self._speaking: asyncio.Task | None = None
 
     # ------------------------------------------------------------------ speech
+    def cfg_phrase(self, key: str, default: str) -> str:
+        from .speak import phrase
+        return phrase(self.pack.language, key, default)
+
     def _open_now(self) -> bool:
         """Whether the shop is open right now by its pack's hours."""
         if getattr(self.backend, "_now", None) is None and getattr(self.backend, "_today", None) is not None:
@@ -195,9 +201,12 @@ class CallSession:
             self.ctx.phone_verified = bool(verified)
             found = await self.backend.lookup_customer(self.tenant_id, phone)
             if found.get("found"):
-                customer = found["customer"]
+                customer = dict(found["customer"])
                 if customer.get("name"):
                     self.ctx.customer_name = customer["name"]
+                upcoming = self.backend.find_booking(self.tenant_id, phone)
+                if upcoming is not None:
+                    customer["upcoming"] = {"date": upcoming.date, "time": upcoming.time, "staff": upcoming.staff}
         await self.say(self.policy.greeting(customer))
         await self._finish_speaking()
 
@@ -328,14 +337,32 @@ class CallSession:
         caller_confidence = min((t.confidence for t in final.tokens), default=1.0)
         caller_started_ms = int(time.time() * 1000)
 
+        if self.pack.language == "hinglish" and self.pack.departments:
+            spoken_in = nlu.caller_language(corrected.text)
+            if spoken_in:
+                self.ctx.flags["lang"] = spoken_in
+            CALLER_LANG.set("english" if self.ctx.flags.get("lang") == "english" else None)
+
         verdict = self.guard.check(corrected.text)
         if verdict.action is Action.ESCALATE:
             record.guard = verdict.rule
             args: dict = {"reason": verdict.rule}
-            if verdict.rule.startswith("emergency.") and not self._open_now():
+            g = self.pack.guardrails
+            sentence = g.emergency_contact.strip().endswith(".")
+            if verdict.rule.startswith("emergency.") and sentence:
+                # A medical emergency: what to do comes first, at any hour; a
+                # transfer is never promised; the owner gets an urgent callback.
+                first = g.emergency_contact.strip()
+                if CALLER_LANG.get() == "english":
+                    first = self.cfg_phrase("emergency_contact", first)
+                then = (self.cfg_phrase("emergency_open", "Main clinic staff ko bhi abhi bata raha hoon.") if self._open_now()
+                        else self.cfg_phrase("emergency_closed", "Clinic abhi band hai; maine aapki baat urgent callback "
+                                                                  "ke liye note kar li hai, khulte hi pehle aapko call aayega."))
+                intro = self.cfg_phrase("emergency_intro", "Ye emergency lag rahi hai.")
+                args.update({"urgent": True, "line": f"{intro} {first[0].upper()}{first[1:]} {then}"})
+            elif verdict.rule.startswith("emergency.") and not self._open_now():
                 # Nobody is there to take the call: no promise of a transfer.
                 # Say what to do, and leave an urgent callback for the owner.
-                g = self.pack.guardrails
                 contact = (f"Emergency ho to turant {g.emergency_contact} par sampark kijiye. " if g.emergency_contact
                            else "Emergency ho to turant nazdeeki hospital jaaiye. ")
                 args.update({"urgent": True, "line": g.after_hours_line.format(contact=contact)})
