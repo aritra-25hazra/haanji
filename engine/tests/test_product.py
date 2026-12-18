@@ -161,3 +161,37 @@ def test_a_call_page_hears_only_a_person_taking_its_own_call(client):
     assert client.get("/api/sessions/" + "c" * 16 + "/events").status_code == 404
     talk = client.get("/talk").text
     assert "api/events?pack" not in talk and '"/events"' in talk
+
+
+def _book_and_get_code(client, phone):
+    sid = client.post("/api/sessions", json={"pack": CLINIC}).json()["session_id"]
+    last = None
+    for line in ["mujhe bukhar ke liye doctor dikhana hai", "kal subah ka time mil jayega", "haan ji wahi theek hai",
+                 f"mera naam Ravi Kumar hai number {phone}", "haan confirm kar do"]:
+        last = client.post(f"/api/sessions/{sid}/utterance", json={"text": line}).json()
+    return last["card"]["booked"]["receipt"]
+
+
+def _ask_to_cancel(client, phone, code, answer):
+    sid = client.post("/api/sessions", json={"pack": CLINIC}).json()["session_id"]
+    for line in ["meri booking cancel karni hai", f"mera number {phone} hai", f"code {code}"]:
+        r = client.post(f"/api/sessions/{sid}/utterance", json={"text": line}).json()
+    assert "cancel kar dun" in r["reply"]
+    return client.post(f"/api/sessions/{sid}/utterance", json={"text": answer}).json()
+
+
+@pytest.mark.parametrize("answer,phone", [("haan cancel kar do", "9876501301"), ("cancel kar do", "9876501302"),
+                                          ("haan", "9876501303")])
+def test_saying_cancel_to_cancel_kar_dun_cancels(client, answer, phone):
+    """"haan cancel kar do" used to read as a no (cancel is a no-word) and the
+    caller was asked for a new time instead."""
+    code = _book_and_get_code(client, phone)
+    r = _ask_to_cancel(client, phone, code, answer)
+    assert r["tools"] == ["cancel_appointment"] and "cancel kar di" in r["reply"]
+
+
+@pytest.mark.parametrize("answer,phone", [("nahi", "9876501304"), ("nahi cancel mat karo", "9876501305")])
+def test_a_no_to_cancel_kar_dun_keeps_the_booking(client, answer, phone):
+    code = _book_and_get_code(client, phone)
+    r = _ask_to_cancel(client, phone, code, answer)
+    assert r["tools"] == [] and "waise hi rahegi" in r["reply"] and "Kaunsa din" not in r["reply"]

@@ -4,6 +4,10 @@ All notable changes to HaanJi. Dates are when the work reached `main`.
 
 ## Unreleased
 
+* **"Haan cancel kar do" cancels.** At "Aapki booking cancel kar dun?", the
+  word "cancel" counted as a no, so the caller was asked for a new time
+  instead. Now "cancel" agrees there, and a no keeps the booking ("waise hi
+  rahegi") instead of starting a reschedule.
 * **A booking card with what a patient needs on the day.** On `/talk` the
   card now shows the confirmation code, the full date with the end time, the
   patient's name and masked number, the fee and how to pay, when to arrive and

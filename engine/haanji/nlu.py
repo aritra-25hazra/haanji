@@ -574,6 +574,13 @@ def is_negative(text: str) -> bool:
     return bool(words(text) & NO_WORDS)
 
 
+def agrees_to_cancel(text: str) -> bool:
+    """An answer to "booking cancel kar dun?": "haan cancel kar do" and
+    "cancel karo" agree; "nahi, cancel mat karo" does not."""
+    w = words(text)
+    return "cancel" in w and not (w & (NO_WORDS - {"cancel"}))
+
+
 def is_farewell(text: str) -> bool:
     """A sentence that ends the call. "nahi" on its own counts only when it
     carries no new information (no day, time, service or question)."""

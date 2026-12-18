@@ -171,10 +171,15 @@ class DialoguePolicy:
 
         # 1. An outstanding confirmation outranks everything else in the call.
         if ctx.pending_confirmation:
-            if nlu.is_affirmative(text):
+            # "cancel" is a no to a booking, but a yes to "cancel kar dun?"
+            cancelling = ctx.pending_confirmation["action"] == "cancel_appointment"
+            if nlu.is_affirmative(text) or (cancelling and nlu.agrees_to_cancel(text)):
                 pending = ctx.pending_confirmation
                 return LLMTurn(tool_calls=[ToolCall(pending["action"], dict(pending["args"]))],
                                needs_confirmation=True)
+            if nlu.is_negative(text) and cancelling:
+                ctx.pending_confirmation = None
+                return LLMTurn(say=self._p("cancel_kept", "Theek hai, aapki booking waise hi rahegi. Aur kuch madad chahiye?"))
             if nlu.is_negative(text):
                 ctx.pending_confirmation = None
                 ctx.time = None
