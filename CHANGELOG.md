@@ -2,6 +2,15 @@
 
 All notable changes to HaanJi. Dates are when the work reached `main`.
 
+## Unreleased
+
+* **Email codes on Render's free plan.** Render's free web services block
+  outbound SMTP, so Gmail SMTP could never send there. The mailer now sends
+  through Brevo's HTTPS API when `HAANJI_BREVO_API_KEY` and `HAANJI_MAIL_FROM`
+  are set (free plan: 300 emails a day); SMTP stays for a laptop or a paid
+  instance. `/api/status` → `mail.via` names the route. Setup in
+  [docs/console-auth.md](docs/console-auth.md).
+
 ## 1.3.0 — 2026-12-18 (clinics and coaching, sign-in and security)
 
 ### Dependencies (2026-12-18)

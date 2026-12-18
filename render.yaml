@@ -153,8 +153,13 @@ services:
         sync: false
       - key: HAANJI_TWILIO_WA_JOIN
         sync: false
-      # Sign-in and password-reset codes by email (a Gmail App Password:
-      # host smtp.gmail.com, port 465). Values in the dashboard only.
+      # Sign-in and password-reset codes by email. The free plan blocks SMTP
+      # ports, so use Brevo's API: HAANJI_BREVO_API_KEY plus HAANJI_MAIL_FROM
+      # ("HaanJi <a verified Brevo sender>"). SMTP (a Gmail App Password:
+      # host smtp.gmail.com, port 465) needs a paid instance. Values in the
+      # dashboard only.
+      - key: HAANJI_BREVO_API_KEY
+        sync: false
       - key: HAANJI_SMTP_HOST
         sync: false
       - key: HAANJI_SMTP_PORT

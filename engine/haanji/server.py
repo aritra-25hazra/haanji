@@ -2305,7 +2305,7 @@ async def auth_email_code(body: EmailCodeIn, background: BackgroundTasks):
     if not AUTH_ENABLED:
         raise HTTPException(409, "auth is off (HAANJI_AUTH=on to enable)")
     if not mailer.configured() and not AUTH_DEV:
-        raise HTTPException(409, "email codes are not set up on this server (HAANJI_SMTP_*)")
+        raise HTTPException(409, "email codes are not set up on this server (HAANJI_BREVO_API_KEY or HAANJI_SMTP_*)")
     email = body.email.strip().lower()
     phone = auth.phone_for_email(email)
     if phone is None or auth.user(phone) is None:

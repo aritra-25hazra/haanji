@@ -1,6 +1,7 @@
-"""Sign-in and password-reset codes by email (SMTP, e.g. a Gmail App Password):
+"""Sign-in and password-reset codes by email (Brevo's HTTPS API, or SMTP such as a Gmail App Password):
 the mail goes out, the answer never reveals an account, codes are single-use,
 throttled and expire, and a reset signs every device out."""
+import json
 import re
 import smtplib
 
@@ -160,3 +161,51 @@ def test_signing_in_right_after_a_reset_gives_a_token_that_works(tmp_path):
     new = a.token_for(a.user(OWNER), now=t0 + 0.5)    # the same second, just after
     assert a.verify_token(old, now=t0 + 1) is None
     assert a.verify_token(new, now=t0 + 1) is not None
+
+@pytest.fixture
+def brevo(client, monkeypatch):
+    """Brevo's HTTPS API in place of SMTP (Render's free plan blocks SMTP ports)."""
+    import httpx
+    calls = []
+    real = httpx.AsyncClient
+
+    def answer(request):
+        calls.append(request)
+        if request.headers["api-key"] != "xkeysib-good":
+            return httpx.Response(401, json={"code": "unauthorized", "message": "Key not found"})
+        return httpx.Response(201, json={"messageId": "<1@brevo>"})
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(answer), **kw))
+    monkeypatch.setenv("HAANJI_BREVO_API_KEY", "xkeysib-good")
+    return calls
+
+
+def test_brevo_carries_the_code_when_its_key_is_set(client, brevo):
+    assert client.post("/api/auth/email-code", json={"email": EMAIL}).json() == {"sent": True}
+    assert FakeSMTP.sent == [] and len(brevo) == 1
+    req = brevo[0]
+    body = json.loads(req.content)
+    assert str(req.url) == mailer.BREVO_URL and req.headers["api-key"] == "xkeysib-good"
+    assert body["sender"] == {"name": "HaanJi", "email": "me@gmail.test"} and body["to"] == [{"email": EMAIL}]
+    code = re.search(r"\b(\d{6})\b", body["subject"]).group(1)
+    assert "5 minute" in body["textContent"]
+    assert client.post("/api/auth/email-verify", json={"email": EMAIL, "code": code}).status_code == 200
+    st = client.get("/api/status").json()["mail"]
+    assert st["via"] == "brevo" and st["last_send"]["ok"] is True
+
+
+def test_a_brevo_failure_is_reported_without_the_key(client, brevo, monkeypatch):
+    monkeypatch.setenv("HAANJI_BREVO_API_KEY", "xkeysib-wrong")
+    client.post("/api/auth/email-code", json={"email": EMAIL})
+    st = client.get("/api/status").json()["mail"]
+    assert st["last_send"]["ok"] is False and "401" in st["last_send"]["error"]
+    assert "xkeysib-wrong" not in str(st)
+
+
+def test_brevo_needs_a_sender_address(client, brevo, monkeypatch):
+    monkeypatch.delenv("HAANJI_MAIL_FROM")
+    assert mailer.status()["via"] == "smtp"                    # SMTP is still set in this fixture
+    for k in ("HAANJI_SMTP_HOST", "HAANJI_SMTP_USER", "HAANJI_SMTP_PASSWORD"):
+        monkeypatch.delenv(k)
+    assert mailer.configured() is False
+    assert client.post("/api/auth/email-code", json={"email": EMAIL}).status_code == 409

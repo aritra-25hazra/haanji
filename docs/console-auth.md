@@ -45,7 +45,27 @@ nahi chahiye — sirf dukaan ke andar wale data ko. Login on hone pe WhatsApp
 *simulator*, recording/study APIs, `/api/ops` aur `/metrics` bhi login ke
 peeche aa jaate hain (ye demo/research surfaces hain, dukaan ke nahi).
 
-## Email se code, password reset (Gmail)
+## Email se code, password reset
+
+Render ka free plan SMTP ports (25, 465, 587) block karta hai, isliye wahan
+Gmail SMTP kaam nahi karega. Free plan pe **Brevo** use karo (free: 300 email/din,
+HTTPS pe jaata hai, jo block nahi hai).
+
+### Brevo (Render free plan)
+
+1. brevo.com pe free account banao.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: naam "HaanJi",
+   email aapka Gmail. Us Gmail pe aaya link khol ke sender verify karo.
+3. **SMTP & API → API Keys → Generate a new API key** → naam "haanji" → key copy karo
+   (`xkeysib-…` se shuru hoti hai; sirf ek baar dikhti hai).
+4. Render → Environment (dono `sync: false`):
+   - `HAANJI_BREVO_API_KEY` = wo key
+   - `HAANJI_MAIL_FROM` = `HaanJi <aapka@gmail.com>` (wahi verified sender)
+
+Brevo aur SMTP dono set hon to Brevo chalta hai. `/api/status` → `mail.via`
+batata hai kaunsa raasta use ho raha hai.
+
+### Gmail SMTP (laptop, ya Render ka paid instance)
 
 Render mein ye 5 values daalo (sab `sync: false`, sirf dashboard mein):
 
