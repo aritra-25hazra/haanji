@@ -78,6 +78,18 @@ departments:
     code: GY
     staff: [Dr Banerjee, Dr Kulkarni]
 
+# What a booked patient needs on the day; the call page's booking card shows it.
+visit:
+  address: "1st floor, near Satya Sai Square, Vijay Nagar, Indore (parking in the basement)"
+  map_query: "Satya Sai Square, Vijay Nagar, Indore"
+  arrive_early_min: 10
+  bring:
+    - "Purani parchi aur reports (agar hain)"
+    - "Koi photo ID"
+    - "Insurance card, agar cashless karwana hai (Star Health, HDFC Ergo)"
+  payment: "Clinic par: cash, UPI ya card"
+  change_note: "Time badalna ya cancel karna ho to isi number par call ya WhatsApp karke apna confirmation code bataiye."
+
 hours:
   mon-sat: ["09:00", "20:00", "13:30", "15:00"]
   sun: null

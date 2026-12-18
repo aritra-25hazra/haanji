@@ -106,11 +106,27 @@
   /* the booking card under the agent's reply */
   .bkcard { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 12px 14px; border-radius: 12px;
             border: 1.5px solid var(--marigold); background: rgba(245, 185, 30, .1); width: 100%; }
+  .bkcard .bk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .bkcard .bk-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--marigold); font-weight: 700; }
+  .bkcard .bk-code { font-family: var(--font-mono); font-size: 13px; padding: 2px 8px; border-radius: 6px;
+                     background: rgba(245, 185, 30, .18); color: var(--chalk); letter-spacing: .04em; }
   .bkcard .bk-doc { font-size: 19px; }
   .bkcard .bk-dept { font-size: 13px; color: var(--haze); }
-  .bkcard .bk-when { font-size: 15px; font-weight: 600; }
-  .bkcard .bk-ahead { font-size: 13px; color: var(--haze); }
+  .bkcard .bk-when { font-size: 16px; font-weight: 600; margin-top: 4px; }
+  .bkcard dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 8px 0 0; padding-top: 8px;
+               border-top: 1px solid rgba(245, 185, 30, .35); font-size: 13.5px; }
+  .bkcard dt { color: var(--haze); }
+  .bkcard dd { margin: 0; }
+  .bkcard dd ul { margin: 0; padding-left: 18px; }
+  .bkcard dd a { color: var(--marigold); }
+  .bkcard .bk-prep { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(143, 214, 148, .16);
+                     color: #D4F5D7; font-size: 13.5px; font-weight: 600; }
+  .bkcard .bk-change { margin-top: 6px; font-size: 12.5px; color: var(--haze); }
+  .bkcard .bk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .bkcard .bk-actions a, .bkcard .bk-actions button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+                     border: 1px solid var(--marigold); background: transparent; color: var(--marigold); cursor: pointer; text-decoration: none; }
+  .bkcard .bk-actions a:hover, .bkcard .bk-actions button:hover { background: rgba(245, 185, 30, .15); }
+  @media (max-width: 600px) { .bkcard dl { grid-template-columns: 1fr; gap: 1px; } .bkcard dd { margin-bottom: 5px; } }
   .chip-slot { background: rgba(255, 247, 230, .1); }
   /* before the call the hint sits in the middle of the empty space, not at its top */
   .transcript:has(> #empty:only-child) { display: flex; }
@@ -330,18 +346,79 @@
     box.hidden = false;
   }
 
-  // The booking card: the doctor, their department, the time, and how many
-  // appointments that doctor has before this one.
+  // The booking card: what a patient (or a parent) needs on the day — who,
+  // when to the minute, the fee, how early to come and what to bring, where
+  // the clinic is, how to change it, and a calendar entry.
+  function hhmmPlus(t, min) {
+    const [h, m] = t.split(":").map(Number), x = ((h * 60 + m + min) % 1440 + 1440) % 1440;
+    return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+  }
+  function fullDate(iso) {
+    const d = new Date(iso + "T12:00:00Z");
+    if (isNaN(d)) return iso;
+    const full = d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const rel = dayLabel(iso);
+    return /^\d{4}-/.test(rel) || rel === full || !/^[a-z]/.test(rel) ? full : full + " (" + rel + ")";
+  }
+  function icsText(v) { return String(v || "").replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n"); }
+  function icsStamp(ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+  function calendarFile(b) {
+    const [y, mo, d] = b.date.split("-").map(Number), [h, mi] = b.time.split(":").map(Number);
+    const start = Date.UTC(y, mo - 1, d, h, mi) - 330 * 60000;         // the clinic's time is IST
+    const end = start + (b.duration_min || 30) * 60000;
+    const what = (b.service ? b.service + " – " : "") + b.staff + (b.business ? " (" + b.business + ")" : "");
+    const note = L("Confirmation code ", "Confirmation code ") + b.receipt + (b.visit && b.visit.change_note ? "\n" + b.visit.change_note : "");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HaanJi//Booking//EN", "BEGIN:VEVENT",
+      "UID:" + b.receipt + "@haanji", "DTSTAMP:" + icsStamp(Date.now()), "DTSTART:" + icsStamp(start), "DTEND:" + icsStamp(end),
+      "SUMMARY:" + icsText(what), "LOCATION:" + icsText(b.visit && b.visit.address), "DESCRIPTION:" + icsText(note),
+      "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:" + icsText(what), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+  }
   function bookingCard(b) {
     const el = document.createElement("div");
     el.className = "bkcard";
+    const v = b.visit || {};
+    const ends = b.duration_min ? "–" + hhmmPlus(b.time, b.duration_min) : "";
     const ahead = b.ahead === 0 ? L("No appointment before yours with this doctor.", "Is doctor ke saath aapse pehle koi appointment nahi.")
       : L(b.ahead + " appointment(s) before yours with this doctor.", "Aapse pehle " + b.ahead + " appointment hain.");
-    el.innerHTML = '<span class="bk-kicker">' + S.esc(L("Booked", "Booking pakki")) + "</span>" +
+    const rows = [];
+    function row(label, html) { if (html) rows.push("<dt>" + S.esc(label) + "</dt><dd>" + html + "</dd>"); }
+    row(L("Patient", "Patient"), b.name || b.phone ? S.esc([b.name, b.phone].filter(Boolean).join(" · ")) : "");
+    if (b.fee_inr != null) {
+      const fee = b.fee_inr > 0 ? "₹" + Number(b.fee_inr).toLocaleString("en-IN") : L("Free", "Free");
+      row(L("Fee", "Fees"), S.esc(fee + (v.payment ? " · " + v.payment : "")));
+    }
+    const early = v.arrive_early_min || 0;
+    const reach = early ? L("By " + hhmmPlus(b.time, -early) + " (" + early + " min early). ", hhmmPlus(b.time, -early) + " tak pahunchiye (" + early + " min pehle). ") : "";
+    const token = b.token_code ? L("Check in at reception for your token (" + b.token_code + "-…).", "Reception par check-in karke token lijiye (" + b.token_code + "-…).")
+      : L("Check in at reception for your token.", "Reception par check-in karke token lijiye.");
+    row(L("Arrive", "Pahunchna"), S.esc(reach + token));
+    row(L("Queue", "Line"), S.esc(ahead));
+    if (v.address) {
+      const map = v.map_query ? ' · <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(v.map_query) +
+        '" target="_blank" rel="noopener">' + S.esc(L("Map", "Map")) + "</a>" : "";
+      row(L("Address", "Pata"), S.esc(v.address) + map);
+    }
+    if (v.bring && v.bring.length) row(L("Bring", "Saath laiye"), "<ul>" + v.bring.map(function (x) { return "<li>" + S.esc(x) + "</li>"; }).join("") + "</ul>");
+    const kicker = b.rescheduled ? L("Rescheduled", "Time badal gaya") : L("Booked", "Booking pakki");
+    el.innerHTML = '<div class="bk-top"><span class="bk-kicker">' + S.esc(kicker) + "</span>" +
+      '<span class="bk-code" title="' + S.esc(L("Confirmation code", "Confirmation code")) + '">' + S.esc(b.receipt) + "</span></div>" +
       '<b class="bk-doc">' + S.esc(b.staff) + "</b>" +
-      (b.department ? '<span class="bk-dept">' + S.esc(b.department) + "</span>" : "") +
-      '<span class="bk-when">' + S.esc(dayLabel(b.date) + " · " + b.time + (b.service ? " · " + b.service : "")) + "</span>" +
-      '<span class="bk-ahead">' + S.esc(ahead) + " " + S.esc(L("Take your token at reception when you arrive.", "Pahunch kar reception par token lijiye.")) + "</span>";
+      ((b.department || b.service) ? '<span class="bk-dept">' + S.esc([b.department, b.service].filter(Boolean).join(" · ")) + "</span>" : "") +
+      '<span class="bk-when">' + S.esc(fullDate(b.date) + " · " + b.time + ends) + "</span>" +
+      (rows.length ? "<dl>" + rows.join("") + "</dl>" : "") +
+      (b.prep_note ? '<div class="bk-prep">' + S.esc(b.prep_note) + "</div>" : "") +
+      (v.change_note ? '<div class="bk-change">' + S.esc(v.change_note) + "</div>" : "") +
+      '<div class="bk-actions"><button type="button" class="bk-cal">' + S.esc(L("Add to calendar", "Calendar mein jodo")) + "</button>" +
+      '<a href="verify?code=' + encodeURIComponent(b.receipt) + "&amp;pack=" + encodeURIComponent($("pack").value) +
+      '" target="_blank" rel="noopener">' + S.esc(L("See the receipt", "Receipt dekho")) + "</a></div>";
+    el.querySelector(".bk-cal").onclick = function () {
+      const url = URL.createObjectURL(new Blob([calendarFile(b)], { type: "text/calendar" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "haanji-" + b.receipt + ".ics";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    };
     return el;
   }
   function renderSuggest() {

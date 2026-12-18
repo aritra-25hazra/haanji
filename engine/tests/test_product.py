@@ -4,6 +4,7 @@ twin of each, never into the shop itself. The research packs stay as they were."
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -130,6 +131,19 @@ def test_a_web_call_shows_the_offered_doctors_then_a_booking_card(client):
     booked = cards[-1]["booked"]
     assert booked["department"] == "General Physician" and booked["service"] == "general consultation"
     assert booked["receipt"] and isinstance(booked["ahead"], int)
+    # what the patient needs on the day
+    assert booked["name"] == "Ravi Kumar" and booked["phone"] == "…1299"
+    assert booked["fee_inr"] == 400 and booked["duration_min"] == 15 and booked["token_code"] == "GP"
+    assert booked["business"].startswith("Smile Care Clinic") and booked["rescheduled"] is False
+    visit = booked["visit"]
+    assert "Vijay Nagar" in visit["address"] and visit["map_query"] and visit["arrive_early_min"] == 10
+    assert visit["bring"] and visit["payment"] and "confirmation code" in visit["change_note"]
+
+
+def test_every_product_pack_says_what_to_bring_and_where_to_come():
+    for path in sorted((Path(__file__).resolve().parents[2] / "packs" / "product").glob("*.yaml")):
+        v = load_pack(str(path)).visit
+        assert v.address and v.map_query and v.bring and v.change_note, path.name
 
 
 def test_a_call_page_hears_only_a_person_taking_its_own_call(client):

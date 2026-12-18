@@ -4,6 +4,15 @@ All notable changes to HaanJi. Dates are when the work reached `main`.
 
 ## Unreleased
 
+* **A booking card with what a patient needs on the day.** On `/talk` the
+  card now shows the confirmation code, the full date with the end time, the
+  patient's name and masked number, the fee and how to pay, when to arrive and
+  the token's department code, the queue ahead, the address with a map link,
+  what to bring, the service's preparation note, and how to change or cancel.
+  "Add to calendar" downloads an .ics entry (IST, a reminder two hours before)
+  and "See the receipt" opens `/verify`. Packs gain an optional `visit` block
+  (address, map, arrive early, bring, payment, change note); both product
+  packs fill it.
 * **Email codes on Render's free plan.** Render's free web services block
   outbound SMTP, so Gmail SMTP could never send there. The mailer now sends
   through Brevo's HTTPS API when `HAANJI_BREVO_API_KEY` and `HAANJI_MAIL_FROM`

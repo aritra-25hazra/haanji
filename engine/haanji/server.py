@@ -957,9 +957,18 @@ def _card(holder: Holder, new_receipts: list[str]) -> dict[str, Any] | None:
     if new_receipts and ctx.outcome and ctx.outcome.value in ("BOOKED", "RESCHEDULED") \
             and ctx.staff and ctx.date and ctx.time:
         day = holder.rt.backend.resolve_date(ctx.date)
-        booked = {"service": ctx.service, "staff": ctx.staff, "department": dept(ctx.staff), "date": day,
+        spec, d, v = pack.service(ctx.service), pack.department_of(ctx.staff), pack.visit
+        booked = {"service": ctx.service, "staff": ctx.staff, "department": d.name if d else None, "date": day,
                   "time": ctx.time, "receipt": new_receipts[-1],
-                  "ahead": queue_for(pid).ahead_of_booking(ctx.staff, day, ctx.time)}
+                  "ahead": queue_for(pid).ahead_of_booking(ctx.staff, day, ctx.time),
+                  # what the customer needs on the day
+                  "rescheduled": ctx.outcome.value == "RESCHEDULED",
+                  "business": pack.persona.business_name, "name": ctx.customer_name,
+                  "phone": _mask(ctx.customer_phone), "duration_min": spec.duration_min if spec else None,
+                  "fee_inr": spec.price_inr if spec else None, "prep_note": spec.prep_note if spec else None,
+                  "token_code": d.code if d else None,
+                  "visit": {"address": v.address, "map_query": v.map_query, "arrive_early_min": v.arrive_early_min,
+                            "bring": v.bring, "payment": v.payment, "change_note": v.change_note}}
     return {"offered": offered, "booked": booked} if offered or booked else None
 
 

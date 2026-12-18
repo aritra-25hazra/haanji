@@ -81,6 +81,18 @@ class Department:
 
 
 @dataclass
+class Visit:
+    """What a booked customer needs on the day: where to come, how early,
+    what to bring and how to pay. Shown on the booking card."""
+    address: str = ""
+    map_query: str = ""              # a Google Maps search, e.g. a landmark
+    arrive_early_min: int = 0
+    bring: list[str] = field(default_factory=list)
+    payment: str = ""                # e.g. "Cash, UPI or card at the counter"
+    change_note: str = ""            # how to reschedule or cancel
+
+
+@dataclass
 class ScenarioSpec:
     name: str
     turns: list[dict[str, Any]]
@@ -107,6 +119,7 @@ class Pack:
     knowledge: list[tuple[str, str, list[str]]] = field(default_factory=list)
     scenarios: list[ScenarioSpec] = field(default_factory=list)
     departments: list[Department] = field(default_factory=list)
+    visit: Visit = field(default_factory=Visit)
 
     # ------------------------------------------------------------------ views
     def department_of(self, person: str | None) -> Department | None:
@@ -156,11 +169,15 @@ class Pack:
                 out[f.lower()] = canonical
         return out
 
-    def price_of(self, service: str) -> int | None:
+    def service(self, name: str | None) -> ServiceSpec | None:
         for s in self.services:
-            if s.name.lower() == service.lower():
-                return s.price_inr
+            if name and s.name.lower() == name.lower():
+                return s
         return None
+
+    def price_of(self, service: str) -> int | None:
+        spec = self.service(service)
+        return spec.price_inr if spec else None
 
     def validate(self) -> list[str]:
         """Checks a pack author is expected to fix before shipping."""
@@ -284,6 +301,13 @@ def from_dict(data: dict[str, Any]) -> Pack:
             raise PackError(f"departments[{i}] needs a name")
         pack.departments.append(Department(name=str(d["name"]), code=str(d.get("code", "")).upper(),
                                            staff=[str(x) for x in (d.get("staff") or [])]))
+    v = data.get("visit") or {}
+    if not isinstance(v, dict):
+        raise PackError("visit must be a mapping")
+    pack.visit = Visit(address=str(v.get("address") or ""), map_query=str(v.get("map_query") or ""),
+                       arrive_early_min=int(v.get("arrive_early_min") or 0),
+                       bring=[str(x) for x in (v.get("bring") or [])],
+                       payment=str(v.get("payment") or ""), change_note=str(v.get("change_note") or ""))
     return pack
 
 

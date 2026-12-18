@@ -60,6 +60,17 @@ departments:
     code: NT
     staff: [Ms Pillai, Mr Arora]
 
+# What a booked student or parent needs on the day; the call page's booking card shows it.
+visit:
+  address: "2nd floor, opposite C21 Mall, Vijay Nagar, Indore"
+  map_query: "C21 Mall, Vijay Nagar, Indore"
+  arrive_early_min: 10
+  bring:
+    - "Pichhli class ki marksheet"
+    - "Student ke saath ek parent"
+  payment: "Counselling aur demo class free hain"
+  change_note: "Time badalna ya cancel karna ho to isi number par call ya WhatsApp karke apna confirmation code bataiye."
+
 hours:
   mon-sat: ["10:00", "19:00", "13:30", "14:30"]
   sun: ["10:00", "14:00"]
