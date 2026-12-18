@@ -2,7 +2,25 @@
 
 All notable changes to HaanJi. Dates are when the work reached `main`.
 
-## Unreleased
+## 1.3.1 — 2026-12-19 (review fixes, English, safety, study guides)
+
+* **Three more self-reviews (19 Dec), as a patient, an owner and a professor.**
+  * **A student in distress** ("jeena nahi chahta", "bahut tension") hears
+    the Tele-MANAS helpline (14416, free, 24 hours) and 112, is asked not to
+    be left alone, and the counsellor is alerted. The rule is now
+    `emergency.distress` (URGENT); a pack rule's own line is spoken for an
+    escalation. The coaching pack no longer promises "line par rahiye".
+  * **English FAQ answers:** pack FAQs carry `a_en`, and English tags such as
+    "where", "cost" and "when". "Where is the clinic?" is answered in English.
+  * **The details are the yes:** a name and number given right after an
+    offer take the offered slot. A closed day with a named time says
+    "closed", not "not free". "JEE demo class" is read back in capitals, and
+    "evening" mid-sentence in lower case.
+* **Study guides** in `docs/guides/`: viva questions and answers from the
+  basics, a code guide (what is where), and five UML diagrams, as Markdown and
+  PDF (`build_pdfs.py`). The viva kit's counts were brought up to date.
+
+### Earlier the same night: the booking card, the patient-style review and the Chrome client/teacher report
 
 * **After a clinic-owner and professor review (2026-12-18).** All 26 findings
   were worked through; each fix has a test.

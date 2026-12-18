@@ -122,6 +122,7 @@ class Pack:
     scenarios: list[ScenarioSpec] = field(default_factory=list)
     departments: list[Department] = field(default_factory=list)
     visit: Visit = field(default_factory=Visit)
+    knowledge_en: dict[str, str] = field(default_factory=dict)   # FAQ question -> its English answer
 
     # ------------------------------------------------------------------ views
     def department_of(self, person: str | None) -> Department | None:
@@ -294,6 +295,8 @@ def from_dict(data: dict[str, Any]) -> Pack:
 
     for k in data.get("knowledge", []):
         pack.knowledge.append((k["q"], k["a"], list(k.get("tags", []))))
+        if k.get("a_en"):
+            pack.knowledge_en[k["q"]] = str(k["a_en"])
     for sc in data.get("scenarios", []):
         pack.scenarios.append(ScenarioSpec(name=sc["name"], turns=list(sc.get("turns", [])),
                                            expect=sc.get("expect", "BOOKED"),

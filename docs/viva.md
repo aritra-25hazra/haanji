@@ -64,7 +64,7 @@ single-run numbers in the README agree within those intervals.
 
 **25. Where is the real data?** Pilot on synthetic speech through a real recogniser (done); public Hindi telephone speech through Whisper with a corruption model learned from it (§4.8); volunteer recordings and the user study need people and are pending with their kits ready. *Evidence: REPORT §4.5–§4.6, §9.*
 
-**26. How reproducible is this?** One clean checkout, no network, no key: `pytest` (820 tests), `selftest` (44 scenarios), `bench`, and the five-seed harness regenerate every table. CI runs it on every push. *Evidence: REPORT Appendix A; `.github/workflows/ci.yml`.*
+**26. How reproducible is this?** One clean checkout, no network, no key: `pytest` (over 800 tests), `selftest` (44 scenarios), `bench`, and the five-seed harness regenerate every table. CI runs it on every push. *Evidence: REPORT Appendix A; `.github/workflows/ci.yml`.*
 
 **27. What are the threats to validity?** Construct (EER ignores date/number errors), internal (the corruption model was written by us), external (engine-side latency, scripted callers, five packs), statistical (few seeds). Each is listed with what was done about it. *Evidence: REPORT §8.*
 
@@ -110,7 +110,7 @@ single-run numbers in the README agree within those intervals.
 
 **44. Who did what?** Three authors; the repository history and co-author trailers show each change. *Evidence: `git log`.*
 
-**45. How was it tested?** 820 unit, property and integration tests in the engine and 931 in the console; 44 scenario tests in seven languages plus 15 for the two product shops; a visual/accessibility pass; a load test; a real-recogniser pilot; patient-, owner- and professor-style reviews whose failures became tests. *Evidence: REPORT Appendix C; `engine/tests/test_product.py`.*
+**45. How was it tested?** over 800 unit, property and integration tests in the engine and over 900 in the console; 44 scenario tests in seven languages plus 15 for the two product shops; a visual/accessibility pass; a load test; a real-recogniser pilot; patient-, owner- and professor-style reviews whose failures became tests. *Evidence: REPORT Appendix C; `engine/tests/test_product.py`.*
 
 **46. Why Python for the engine, and what happened to the Java core API?** Python for the research iteration and the speech/ML ecosystem. A Java (Spring) control plane existed early on, but nothing called it, so it was moved out and, in 1.2, deleted (see question 64); the engine serves the console's API itself. *Evidence: CHANGELOG 1.2; `engine/haanji/server.py`.*
 

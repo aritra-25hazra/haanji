@@ -207,37 +207,48 @@ lexicon:
 knowledge:
   - q: "Clinic ke timings kya hain?"
     a: "Hum Monday se Saturday, subah 9 se raat 8 baje tak khule hain. Dedh se teen baje lunch break hota hai. Sunday band rehta hai."
-    tags: [timing, timings, khulta, band, hours, kab, open]
+    a_en: "We are open Monday to Saturday, 9 am to 8 pm, with a lunch break from 1:30 to 3 pm. We are closed on Sunday."
+    tags: [timing, timings, khulta, band, hours, kab, open, when, close, closed, time]
   - q: "Kaunse doctor hain?"
     a: "Chhe vibhaag hain: dant, surgery, general physician, bachchon ke doctor, haddi ke doctor aur gynaecology. Kis takleef ke liye dikhana hai, bataiye, main sahi doctor ka slot dekh leta hoon."
-    tags: [kaunse, department, vibhaag, specialist, doctor kaun]
+    a_en: "We have six departments: dental, general surgery, general physician, children's doctors, orthopaedics and gynaecology. Tell me the problem and I'll find the right doctor's slot."
+    tags: [kaunse, department, vibhaag, specialist, doctor kaun, doctors, which, departments, specialists]
   - q: "Fees kitni hai?"
     a: "General physician ki fees 400 rupaye hai; specialist ki 500 se 600. Kis doctor ke liye puchh rahe hain?"
-    tags: [fees, fee, charge, charges, kitna, kitne, price]
+    a_en: "The general physician's fee is ₹400; specialists charge ₹500 to ₹600. Which doctor are you asking about?"
+    tags: [fees, fee, charge, charges, kitna, kitne, price, cost, costs, much, consultation fee]
   - q: "Kya insurance chalta hai?"
     a: "Haan, Star Health aur HDFC Ergo ka cashless hota hai. Card aur ID saath laaiye."
-    tags: [insurance, cashless, claim, card, star, hdfc]
+    a_en: "Yes, cashless works with Star Health and HDFC Ergo. Please bring the card and an ID."
+    tags: [insurance, cashless, claim, card, star, hdfc, accept, accepted]
   - q: "Clinic kahan hai?"
     a: "Hum Vijay Nagar mein hain, Satya Sai square se sau meter aage, pehli manzil par. Basement mein parking hai."
-    tags: [kahan, address, location, pata, reach, jagah, parking]
+    a_en: "We are in Vijay Nagar, about 100 metres past Satya Sai Square, on the first floor. There is parking in the basement."
+    tags: [kahan, address, location, pata, reach, jagah, parking, where, directions, located, find]
   - q: "Token kaise milta hai?"
     a: "Clinic pahunch kar reception par check-in kijiye, wahin token milta hai. Phone par 'mera number kab aayega' puchhenge to main line ki position bata dunga."
-    tags: [token, line, queue, baari, check in]
+    a_en: "Check in at reception when you arrive; you get your token there. If you ask 'when is my turn', I'll tell you your place in the line."
+    tags: [token, line, queue, baari, check in, turn, wait]
   - q: "Report dikhani hai"
     a: "Report usi doctor ko dikhaiye jinhone test likha tha; unka follow-up slot laga deta hoon. Report aur purani parchi saath laiye. Kaunse doctor the?"
-    tags: [report, reports, result, results, follow, followup]
+    a_en: "Please show the report to the doctor who ordered the test; I'll book their follow-up slot. Bring the report and the old prescription. Which doctor was it?"
+    tags: [report, reports, result, results, follow, followup, show]
   - q: "Blood test ya lab test hota hai?"
     a: "Clinic mein sample collection hota hai, subah 8 se 11 baje tak; kai test khaali pet hote hain. Doctor ki parchi saath laiye. Kisi doctor ka slot bhi chahiye?"
-    tags: [blood, test, tests, lab, sample, sugar test, thyroid, cbc, khoon, jaanch]
+    a_en: "Samples are collected at the clinic from 8 to 11 am; many tests need an empty stomach. Bring the doctor's prescription. Would you also like a doctor's slot?"
+    tags: [blood, test, tests, lab, sample, sugar test, thyroid, cbc, khoon, jaanch, bloodtest]
   - q: "Video call ya online consultation hota hai?"
     a: "Abhi video consultation nahi hota; doctor clinic par hi dekhte hain. Follow-up ka chhota sawaal ho to isi number par WhatsApp kar sakte hain. Clinic ka slot laga dun?"
-    tags: [video, online, teleconsultation, tele, phone consultation, whatsapp consultation]
+    a_en: "We don't offer video consultations yet; the doctors see patients at the clinic. For a short follow-up question you can WhatsApp this number. Shall I book a clinic slot?"
+    tags: [video, online, teleconsultation, tele, phone consultation, whatsapp consultation, call]
   - q: "Doctor ghar aa sakte hain?"
     a: "Doctor ghar par visit nahi karte. Mareez aa na sakein aur haalat gambhir ho to 108 ya nazdeeki hospital ki madad lijiye. Clinic ka slot chahiye to bataiye."
-    tags: [ghar, home, visit, gharpe, ghar par, ghar pe]
+    a_en: "The doctors don't make home visits. If the patient cannot come and it is serious, please call 108 or go to the nearest hospital. Tell me if you'd like a clinic slot."
+    tags: [ghar, home, visit, gharpe, ghar par, ghar pe, house]
   - q: "Emergency hai kya?"
     a: "Hamare yahan 24 ghante emergency nahi hai. Emergency mein turant 108 par call kijiye ya nazdeeki hospital jaiye."
-    tags: [emergency, "24", raat, ambulance]
+    a_en: "We don't have a 24-hour emergency. In an emergency, call 108 right away or go to the nearest hospital."
+    tags: [emergency, "24", raat, ambulance, night, urgent]
 
 scenarios:
   - name: fever_book_physician

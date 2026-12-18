@@ -12,7 +12,7 @@ through the files. After that, every other part makes sense.
 | `engine/` | The Python engine: the receptionist itself, its HTTP server, its tests. |
 | `engine/haanji/` | The engine's source code (about 70 modules). |
 | `engine/haanji/web/` | The pages the engine serves itself: `/talk`, `/whatsapp`, `/verify`, `/queue`, `/transparency`, `/my-data`. |
-| `engine/tests/` | 68 test files (820 tests). |
+| `engine/tests/` | 68 test files (more than 800 tests). |
 | `console/` | The owner's console: React + TypeScript + Vite, deployed on Vercel. |
 | `packs/` | Ten research packs (YAML), one per kind of business. The report's numbers were measured on them. |
 | `packs/product/` | The two shops the live demo sells: Smile Care Clinic and Pragati Classes. |
@@ -123,17 +123,17 @@ Each pack is a YAML file:
 - `services`: the name, duration, price, which staff, a preparation note, and the spoken aliases ("daant mein dard", "my son").
 - `visit`: the address, map, how early to come, what to bring, how to pay and how to change a booking, with a Hinglish version under `hi:`.
 - `lexicon`: places, brands, phrases, spelling variants.
-- `knowledge`: the FAQ, as questions, answers and tags.
+- `knowledge`: the FAQ, as questions, answers and tags, with an English answer (`a_en`) for English callers.
 - `scenarios`: scripted calls with the outcome each must reach.
 
 ## 6. Tests and quality checks
 
-- `engine/tests/` runs with `pytest -q` (820 tests). Some names worth knowing:
+- `engine/tests/` runs with `pytest -q` (more than 800 tests). Some names worth knowing:
   - `test_product.py` covers the clinic and coaching shops and the review fixes;
   - `test_pramaan_properties.py` covers tampering;
   - `test_speculation.py` checks that answers are identical with speculation on and off.
 - The scenarios run with `haanji selftest`: 44 research scenarios, plus 9 and 6 for the product packs.
-- `console/` runs with `npm test` (931 tests), plus `tsc`, `eslint` and the build.
+- `console/` runs with `npm test` (more than 900 tests), plus `tsc`, `eslint` and the build.
 - `research/harness/readme_sync.py` keeps the README's numbers equal to `results.json`. `console_results.py` and `console_packs.py` keep the console's copies fresh. CI fails when any copy is stale.
 
 ## 7. Deployment

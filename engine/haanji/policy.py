@@ -45,6 +45,11 @@ _FILLER = {"mujhe", "mera", "meri", "mere", "hai", "hain", "ke", "ka", "ki", "ko
            "please", "ji", "i", "want", "to", "a", "an", "the", "for", "my", "need", "doctor", "dr"}
 
 
+def _spoken_service(name: str | None) -> str:
+    """'jee demo class' read back as 'JEE demo class'."""
+    return re.sub(r"\b(jee|neet|cbse|icse|ib|rct|bp)\b", lambda m: m.group(1).upper(), name or "")
+
+
 def _spoken_time(hhmm: str, lang: str = "hinglish") -> str:
     return spoken_time(hhmm, lang)
 
@@ -236,6 +241,13 @@ class DialoguePolicy:
                 ctx.date, ctx.time, ctx.staff = chosen["date"], chosen["time"], chosen["staff"]
                 if chosen.get("party"):
                     ctx.flags["party_plan"] = chosen["party"]
+                ctx.flags["time_checked"] = True
+                ctx.last_offered_slots = []
+                return self._advance_booking(ctx)
+            if self.pack.departments and not nlu.is_negative(text) and (nlu.extract_phone(text) or nlu.extract_name(text)):
+                # "Neha 98765…" right after "Monday 10 baje chalega?": the details are the yes
+                chosen = ctx.last_offered_slots[0]
+                ctx.date, ctx.time, ctx.staff = chosen["date"], chosen["time"], chosen["staff"]
                 ctx.flags["time_checked"] = True
                 ctx.last_offered_slots = []
                 return self._advance_booking(ctx)
@@ -480,8 +492,10 @@ class DialoguePolicy:
                 ctx.flags.pop("time_checked", None)
                 at = _spoken_time(data["requested"], self.lang).capitalize()
                 if not alts:
-                    nxt = self._next_day(ctx, self._p("no_slot_at_none_day", "{at} pe jagah nahi hai, aur {day} koi aur slot bhi khaali nahi.").format(
-                                         at=at, day=self._day_word(ctx)), keep_time=asked_time)
+                    why = (self._p("closed_on", "{day} hum band rehte hain.").format(day=self._day_word(ctx)) if data.get("closed")
+                           else self._p("no_slot_at_none_day", "{at} pe jagah nahi hai, aur {day} koi aur slot bhi khaali nahi.").format(
+                               at=at, day=self._day_word(ctx)))
+                    nxt = self._next_day(ctx, why[0].upper() + why[1:], keep_time=asked_time)
                     if nxt:
                         return nxt
                     ctx.flags["await_details"] = True
@@ -534,7 +548,8 @@ class DialoguePolicy:
                                     ).format(alt=_spoken_time(slots[1]["time"], self.lang))
             relaxed = ctx.flags.pop("period_relaxed", None)
             if relaxed:
-                line = self._p("period_relaxed", "{period} mein jagah nahi hai.").format(period=relaxed.capitalize()) + " " + line
+                said = self._p("period_relaxed", "{period} mein jagah nahi hai.").format(period=relaxed)
+                line = said[0].upper() + said[1:] + " " + line
             return LLMTurn(say=line + self._p("offer_ok", " Chalega?"))
 
         if "search_knowledge" in by_name:
@@ -545,6 +560,8 @@ class DialoguePolicy:
             if hits:
                 ctx.answered_questions += 1
                 answer = hits[0]["answer"]
+                if CALLER_LANG.get() == "english":
+                    answer = self.pack.knowledge_en.get(hits[0].get("question", ""), answer)
                 if self.pack.departments and answer.rstrip().endswith("?"):
                     # the answer already asks ("Clinic ka slot laga dun?"): a yes books
                     ctx.flags["faq_offer"] = True
@@ -803,7 +820,7 @@ class DialoguePolicy:
             if ctx.flags.get("party_plan"):
                 args["party_slots"] = ctx.flags["party_plan"]
         ctx.pending_confirmation = {"action": action, "args": args}
-        what = ctx.service
+        what = _spoken_service(ctx.service)
         if ctx.party_size > 1:
             what += self._p("party_for", " {n} logon ke liye").format(n=ctx.party_size)
         spec = self.pack.service(ctx.service)

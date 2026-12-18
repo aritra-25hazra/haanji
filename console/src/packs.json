@@ -193,7 +193,7 @@
     }
    ],
    "refusal_line": "Ye counsellor hi bata payenge, main aapka counselling ya demo class ka slot laga deta hoon.",
-   "escalation_line": "Main abhi aapko senior counsellor se jodta hoon, line par rahiye.",
+   "escalation_line": "Main aapki baat abhi senior counsellor tak pahuncha raha hoon; woh aapko jaldi call karenge.",
    "after_hours_line": "Abhi hum band hain, isliye main kisi ko jod nahi sakta. {contact}Maine aapki baat urgent callback ke liye note kar li hai; khulte hi sabse pehle aapko call aayega.",
    "emergency_contact": "",
    "closing": "Theek hai, milte hain. All the best!",

@@ -29,11 +29,12 @@ guardrails:
     - student in distress
     - complaint about a teacher
   refusal_line: "Ye counsellor hi bata payenge, main aapka counselling ya demo class ka slot laga deta hoon."
-  escalation_line: "Main abhi aapko senior counsellor se jodta hoon, line par rahiye."
+  escalation_line: "Main aapki baat abhi senior counsellor tak pahuncha raha hoon; woh aapko jaldi call karenge."
   rules:
-    - id: coaching.distress
+    - id: emergency.distress
       action: escalate
-      match: "(depress|bahut tension|tension bahut|bahut stress|stress bahut|pressure nahi jhel|jeena nahi|ro raha|ro rahi)"
+      match: "(depress|bahut tension|tension bahut|bahut stress|stress bahut|pressure nahi jhel|jeena nahi|ro raha|ro rahi|suicide|khudkushi|mar jaana|marna chahta|marna chahti)"
+      line: "Aapki baat sun kar chinta ho rahi hai. Abhi Tele-MANAS helpline 14416 par call kijiye: ye free hai aur 24 ghante chalti hai. Khatra lag raha ho to 112 par call kijiye, aur student ko akela mat chhodiye. Main senior counsellor ko bhi abhi bata raha hoon."
 
 staff_role: counsellor
 staff:
@@ -129,22 +130,28 @@ lexicon:
 knowledge:
   - q: "Kaunse course hain?"
     a: "Class 10 boards, Class 11-12 boards (CBSE, ICSE aur IB), JEE aur NEET ke batch hain. Har course ki pehli demo class free hai."
-    tags: [course, courses, batch, kaunse, program]
+    a_en: "We run batches for Class 10 boards, Class 11–12 boards (CBSE, ICSE and IB), JEE and NEET. The first demo class of every course is free."
+    tags: [course, courses, batch, kaunse, program, which, offer, classes]
   - q: "Fees kitni hai?"
     a: "Fees course aur batch ke hisaab se hai. Counselling session mein poora structure, installment aur scholarship batate hain; wo session free hai."
-    tags: [fees, fee, kitni, charges, installment, kist]
+    a_en: "Fees depend on the course and the batch. The free counselling session gives the full structure, instalments and scholarships."
+    tags: [fees, fee, kitni, charges, installment, kist, cost, costs, much]
   - q: "Timings kya hain?"
     a: "Monday se Saturday subah 10 se shaam 7, aur Sunday subah 10 se dopahar 2 baje tak. Batch ke time counsellor batayenge."
-    tags: [timing, timings, kab, khulta, band, hours]
+    a_en: "Monday to Saturday 10 am to 7 pm, and Sunday 10 am to 2 pm. The counsellor will tell you your batch's timing."
+    tags: [timing, timings, kab, khulta, band, hours, when, open, time]
   - q: "Institute kahan hai?"
     a: "Hum Vijay Nagar mein hain, C21 Mall ke saamne, doosri manzil par."
-    tags: [kahan, address, location, pata, jagah]
+    a_en: "We are in Vijay Nagar, opposite C21 Mall, on the second floor."
+    tags: [kahan, address, location, pata, jagah, where, directions, located, find]
   - q: "Study material milta hai?"
     a: "Haan, har batch ke saath printed notes aur weekly test series milti hai."
-    tags: [material, notes, test series, books]
+    a_en: "Yes, every batch gets printed notes and a weekly test series."
+    tags: [material, notes, test series, books, study, provide]
   - q: "Online class hai?"
     a: "Regular batch offline hain; doubts ke liye online session hota hai."
-    tags: [online, live, recorded]
+    a_en: "Regular batches are offline; there are online sessions for doubts."
+    tags: [online, live, recorded, classes]
 
 scenarios:
   - name: jee_demo_booked

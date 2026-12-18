@@ -180,7 +180,7 @@ With a small deterministic parser in `nlu.py`. It covers relative days, weekday 
 Whoever the channel vouches for: the phone network's caller ID, or the WhatsApp sender. A number typed into the web page proves nothing, so there the agent asks for the booking's confirmation code. It reads the booking back ("kal subah 9 baje Dr Verma ke saath wali booking cancel kar dun?") and cancels only after a yes.
 
 **41. Does it answer English callers in English?**
-Yes. In the product packs, a caller who writes in English gets the booking flow in English: offers, the read-back with the fee, the confirmation and cancelling. Hinglish callers are unchanged. The clinic's FAQ answers are still Hinglish only.
+Yes. In the product packs, a caller who writes in English gets English: offers, the read-back with the fee, the confirmation, cancelling, and the shop's FAQ answers (each FAQ in the pack has an `a_en`). Hinglish callers are unchanged.
 
 **42. What if the caller asks for a doctor who doesn't work there, or something the clinic doesn't offer?**
 It says so ("Dr Sharma hamare yahan nahi hain") and lists the departments. If three answers in a row name no doctor, it takes the caller's name and number so reception can call back, instead of looping.
@@ -189,6 +189,9 @@ It says so ("Dr Sharma hamare yahan nahi hain") and lists the departments. If th
 It used to. "Rahul Verma" once switched the booking to Dr Verma. Now a name never picks the doctor, and a doctor who does not offer the service is explained ("Dr Mehta General Physician hain; dental checkup Dr Sheikh aur Dr Iyer dekhte hain").
 
 ## Part 7. Product features
+
+**44a. What if a student or parent sounds in distress?**
+The coaching pack has its own emergency rule (`emergency.distress`). The reply gives the Tele-MANAS helpline (14416, free, 24 hours) and 112 if there is danger, asks them not to leave the student alone, and alerts the senior counsellor. It never promises a transfer.
 
 **44. What does the token queue do?**
 One queue per doctor per day. Reception checks patients in, adds walk-ins and calls the next patient. Tokens look like `GP-07`. A waiting-room TV page shows only tokens and doctors, never names or numbers, and says when the clinic opens if it is closed. Callers can ask "mera number kab aayega".
@@ -220,7 +223,7 @@ Yes. A WhatsApp reminder goes the evening before, and the patient can reply "2" 
 ## Part 8. Evaluation and honesty about numbers
 
 **49. How did you test it?**
-- 820 automated engine tests (unit, property and integration) and 931 console tests.
+- More than 800 automated engine tests (unit, property and integration) and more than 900 console tests.
 - 44 scripted call scenarios over ten packs in seven languages, plus 15 product scenarios.
 - A noise experiment and a load test.
 - A real-recogniser pilot.
@@ -275,7 +278,7 @@ Render's free plan sleeps after 15 idle minutes, and the first visit then takes 
 **59. What doesn't work yet?**
 - WhatsApp uses Meta's test number until the business is verified.
 - No live phone number is connected.
-- FAQ answers are Hinglish only.
+- English covers booking and the FAQ; Hindi in Devanagari script is not yet a reply language.
 - Payments are a mock until Razorpay keys are added.
 - Prices on the plans page are "on request".
 - There is no study yet with real patients.
@@ -285,7 +288,7 @@ Render's free plan sleeps after 15 idle minutes, and the first visit then takes 
 - A recogniser that understands Hinglish natively.
 - A speculation predictor trained on real calls.
 - A live phone line measured end to end.
-- Full English and Hindi-script replies.
+- Replies in Devanagari script, and more Indian languages in the product packs.
 - A real payment provider.
 
 ## Part 11. The reviewer's hard questions

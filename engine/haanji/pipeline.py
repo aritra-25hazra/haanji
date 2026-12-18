@@ -349,7 +349,11 @@ class CallSession:
             args: dict = {"reason": verdict.rule}
             g = self.pack.guardrails
             sentence = g.emergency_contact.strip().endswith(".")
-            if verdict.rule.startswith("emergency.") and sentence:
+            own_line = verdict.line if verdict.line and verdict.line != g.escalation_line else None
+            if verdict.rule.startswith("emergency.") and own_line:
+                # the pack's own words for this one (a distress helpline), at any hour
+                args.update({"urgent": True, "line": own_line})
+            elif verdict.rule.startswith("emergency.") and sentence:
                 # A medical emergency: what to do comes first, at any hour; a
                 # transfer is never promised; the owner gets an urgent callback.
                 first = g.emergency_contact.strip()
@@ -366,6 +370,8 @@ class CallSession:
                 contact = (f"Emergency ho to turant {g.emergency_contact} par sampark kijiye. " if g.emergency_contact
                            else "Emergency ho to turant nazdeeki hospital jaaiye. ")
                 args.update({"urgent": True, "line": g.after_hours_line.format(contact=contact)})
+            elif own_line:
+                args["line"] = own_line
             turn = LLMTurn(tool_calls=[ToolCall("handoff", args)])
         elif verdict.action is Action.REFUSE:
             # A refusal is spoken in the pack's refusal line and the call goes

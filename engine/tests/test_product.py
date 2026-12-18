@@ -316,3 +316,20 @@ def test_the_verify_page_reads_the_booking_state_and_takes_a_typed_code(client):
 def test_the_waiting_room_screen_says_when_the_clinic_opens(client):
     d = client.get("/api/queue/display", params={"pack": CLINIC}).json()
     assert "open_now" in d and (d["open_now"] or "opens" in d)
+
+
+def test_an_english_question_gets_the_english_answer(client):
+    assert _talk(client, ["where is the clinic?"])[0]["reply"].startswith("We are in Vijay Nagar")
+    assert _talk(client, ["clinic kahan hai"])[0]["reply"].startswith("Hum Vijay Nagar mein hain")
+
+
+def test_a_student_in_distress_hears_a_helpline_not_a_transfer(client):
+    r = _talk(client, ["beta bahut tension mein hai, jeena nahi chahta"], COACHING)[0]
+    assert "Tele-MANAS helpline 14416" in r["reply"] and "112" in r["reply"] and "line par rahiye" not in r["reply"]
+    assert r["guard"] == "emergency.distress"
+
+
+def test_a_name_and_number_after_an_offer_take_the_offered_slot(client):
+    rs = _talk(client, ["bukhar ke liye dikhana hai", "kal subah", "Neha Sharma 9876512399"])
+    assert "Chalega?" in rs[1]["reply"]
+    assert rs[2]["reply"].startswith("Ek baar dohra deta hoon — general consultation")
