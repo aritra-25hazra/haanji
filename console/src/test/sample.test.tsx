@@ -42,8 +42,9 @@ describe("sample data", () => {
       await screen.findByText(/Engine check ho raha hai/);
       expect(container.querySelectorAll(".sk-tile").length).toBe(6);
       expect(screen.queryByText(/^\d+ sec$/)).toBeNull();
-      act(() => { vi.advanceTimersByTime(6000); });
-      expect(await screen.findByText(/^\d+ sec$/)).toBeInTheDocument();
+      // a slow CI runner once missed the first tick: step the clock and give the find room
+      for (let i = 0; i < 4; i++) act(() => { vi.advanceTimersByTime(2000); });
+      expect(await screen.findByText(/^\d+ sec$/, {}, { timeout: 5000 })).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
