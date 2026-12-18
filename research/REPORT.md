@@ -2,7 +2,7 @@
 
 <p class="byline">Aritra Hazra · Prabhav Upadhyay · Anuj Uniyal<br>
 B.Tech Information Technology (Artificial Intelligence)<br>
-Evaluation report, version 1.2 · 19 November 2026 · code and data: <a href="https://github.com/aritra-25hazra/haanji">github.com/aritra-25hazra/haanji</a></p>
+Evaluation report, version 1.3 · 18 December 2026 · code and data: <a href="https://github.com/aritra-25hazra/haanji">github.com/aritra-25hazra/haanji</a></p>
 
 ## Abstract
 
@@ -87,7 +87,7 @@ A pack is one YAML file describing a kind of business: catalogue with durations 
 
 The Kolkata and Pune packs are the test of the claim that the engine knows nothing about any particular language: supporting Benglish, and then Marathinglish, took a phrase-table row and one YAML file each, with no engine code forked. (The Pune pack was added after the evaluation runs below, which cover the first five packs and 21 scenarios; the selftest covers all 24.)
 
-**The product and the corpus are separate.** Since version 1.2 the shipped product offers two further packs in `packs/product/`: a multispeciality clinic (six departments — dental, general surgery, general physician, paediatrics, orthopaedics, gynaecology — and 13 doctors) and a coaching institute (Class 10 and 11–12 boards, JEE, NEET). They add an optional `departments` field, which the token queue uses for its token codes (`GP-07`). They are not part of the evaluation: every number in this report was measured on the ten packs above, and their own scenarios (7 and 6) are run by the test suite (`test_product.py`) rather than by the benchmark.
+**The product and the corpus are separate.** Since version 1.2 the shipped product offers two further packs in `packs/product/`: a multispeciality clinic (six departments — dental, general surgery, general physician, paediatrics, orthopaedics, gynaecology — and 13 doctors) and a coaching institute (Class 10 and 11–12 boards, JEE, NEET). They add an optional `departments` field, which the token queue uses for its token codes (`GP-07`). They are not part of the evaluation: every number in this report was measured on the ten packs above, and their own scenarios (9 and 6) are run by the test suite (`test_product.py`) rather than by the benchmark.
 
 ### 3.3 The dialogue policy and guardrails
 
@@ -566,7 +566,7 @@ Zhao, D., Sainath, T. N., Rybach, D., Rondon, P., Bhatia, D., Li, B., and Pang, 
 git clone https://github.com/aritra-25hazra/haanji && cd haanji/engine
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,web,llm,research]"
-pytest -q                                   # 805 tests, about 6 s
+pytest -q                                   # 814 tests, about 6 s
 python -m haanji.cli selftest               # 44 scenarios reach their expected outcome
 python -m haanji.bench --reps 5 --speed 90  # research/results.json, about 3 min
 cd .. && python research/harness/report_data.py --seeds 5 --reps 3 --speed 90
@@ -614,7 +614,7 @@ python research/harness/report_pdf.py       # this document as PDF; --paper for 
 | clinic_pune | marathi_price_faq | FAQ_ANSWERED | 2 | Marathinglish knowledge base |
 | clinic_pune | marathi_emergency | HANDED_OFF | 1 | Marathinglish guardrail |
 
-## Appendix C. Test inventory (805 tests)
+## Appendix C. Test inventory (814 tests)
 
 | file | tests | what it guards |
 |---|---|---|
@@ -658,7 +658,7 @@ python research/harness/report_pdf.py       # this document as PDF; --paper for 
 | test_two_step.py | 18 | two-step sign-in with an authenticator app: the codes match the six RFC 6238 test vectors; a code works in its window and never twice; turning it on needs a signed-in user and a code from the app, and the secret is kept encrypted; the password then the app code signs in and the ticket works once; recovery codes work once however they are typed; a forged or old ticket is refused; ten wrong codes lock the second step; password, email code, WhatsApp code and Google all stop at the second step; turning it off needs a current code; after the auth secret changes, recovery codes still work and nothing crashes |
 | test_code_scanning.py | 15 | the places GitHub's code scanning (CodeQL) pointed at: a pack id from a URL names only a pack file, and a `pack` query parameter is never opened as a path; a static file name has a length limit; a failed Google Calendar connect shows the browser no internals and logs only the error type; the demo payment page escapes the shop's name |
 | test_public_simulator.py | 10 | a demo server with sign-in on: a stranger can chat in the WhatsApp simulator and read back only the chat they started (a signed visitor pass), cannot list threads or read without a pass, typing someone else's number starts a fresh chat, the owner still sees every thread, a real shop keeps it behind sign-in, /talk's lines are public and only lines, the simulator's missed-call button works for a stranger and never sends a real WhatsApp |
-| test_product.py | 16 | product mode: the clinic and coaching packs (packs/product/) are valid, keep their departments and pass their own scenarios, stay out of the research corpus; the server offers only them and their demo copies; a visitor books into the demo copy and the shop stays clean; the owner signed in writes to the shop; a demo copy cannot be edited; the call page lists today's doctors by department and shows the offered doctors, then a booking card; each doctor's next free time is real (today or the next open day); a call page hears only a person taking its own call |
+| test_product.py | 25 | product mode: the clinic and coaching packs (packs/product/) are valid, keep their departments and pass their own scenarios, stay out of the research corpus; the server offers only them and their demo copies; a visitor books into the demo copy and the shop stays clean; the owner signed in writes to the shop; a demo copy cannot be edited; the call page lists today's doctors by department and shows the offered doctors, then a booking card; each doctor's next free time is real (today or the next open day); a call page hears only a person taking its own call |
 | test_token_queue.py | 7 | the token queue: check-in gives a department token once, a booking for another day cannot check in, walk-ins go to the shortest line and Next calls in order, a place in line with a rough wait, a caller asking 'mera number kab aayega' in a chat hears their token, the waiting-room screen is public and shows no names or numbers, the TV page is served |
 | test_security.py | 7 | the security review as tests: every public write route is listed with its reason; the token secret survives a new server without a file (kept in the auth database) and an old file is adopted once; a new password is at least 10 characters and not the email; unknown and known emails get the same answer; the live feed opens with a one-use ticket and never takes the token in the URL; sign-in attempts from one address are slowed |
 | test_telephony.py | 4 | the Twilio media-stream bridge with fake recogniser and synthesiser |

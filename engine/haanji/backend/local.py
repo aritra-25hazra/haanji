@@ -17,6 +17,26 @@ from typing import Any
 
 from ..clock import CLOCK
 
+# Words every question shares; matching on them found the timings answer for
+# "video call pe consultation hota hai kya".
+_KNOWLEDGE_STOP = {
+    "kya", "hai", "hain", "ho", "hota", "hoti", "hote", "ke", "ka", "ki", "ko", "se", "me", "mein", "mai", "par",
+    "pe", "aap", "aapka", "aapke", "aapki", "mera", "meri", "mere", "mujhe", "hum", "hamara", "kar", "karna",
+    "karni", "karte", "sakte", "sakta", "sakti", "ji", "haan", "nahi", "bhi", "toh", "to", "tha", "thi", "yeh",
+    "ye", "woh", "wo", "koi", "kuch", "aur", "ya", "the", "is", "are", "a", "an", "do", "does", "you", "your",
+    "for", "of", "and", "or", "can", "i", "my", "we", "it", "in", "on", "at", "kaise", "kaun",
+    "batao", "bataiye", "please", "plz", "hello", "sir", "madam", "doctor", "dr"}
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in "".join(c if c.isalnum() else " " for c in (text or "").lower()).split()
+            if len(w) > 1 and w not in _KNOWLEDGE_STOP}
+
+
+def _word_in(w: str, vocab: set[str]) -> bool:
+    """Whole word, or a plural/inflection of one of 4+ letters (timing/timings)."""
+    return w in vocab or (len(w) >= 4 and any(len(v) >= 4 and (v.startswith(w) or w.startswith(v)) for v in vocab))
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS services (
   tenant_id TEXT NOT NULL, name TEXT NOT NULL, duration_min INTEGER NOT NULL,
@@ -394,14 +414,17 @@ class LocalBackend:
     async def search_knowledge(self, tenant_id: str, query: str, *, limit: int = 2) -> dict[str, Any]:
         await CLOCK.sleep_ms(NOMINAL_MS["knowledge"])
         self.calls["knowledge"] = self.calls.get("knowledge", 0) + 1
-        q = set(query.lower().split())
+        q = _content_words(query)
         rows = self.conn.execute("SELECT * FROM knowledge WHERE tenant_id=?", (tenant_id,))
         scored = []
         for r in rows:
-            hay = f"{r['question']} {r['tags']}".lower()
-            score = sum(1 for w in q if len(w) > 2 and w in hay)
+            # a tag is the answer's own keyword and counts twice; the question
+            # text once. Whole words only: "hai" must not find "hain".
+            tags = _content_words(r["tags"].replace(",", " "))
+            asked = _content_words(r["question"])
+            score = sum(2 if _word_in(w, tags) else 1 if _word_in(w, asked) else 0 for w in q)
             if score:
-                scored.append((score, dict(r)))
+                scored.append((score, {**dict(r), "score": score}))
         scored.sort(key=lambda p: -p[0])
         return {"query": query, "hits": [h for _, h in scored[:limit]]}
 
@@ -476,7 +499,19 @@ class LocalBackend:
         self.conn.commit()
         return cur.rowcount > 0
 
-    def find_booking(self, tenant_id: str, phone: str) -> Booking | None:
+    def find_booking(self, tenant_id: str, phone: str, receipt_code: str | None = None) -> Booking | None:
+        """The number's next confirmed booking, or, with a receipt code, the
+        one that code belongs to (a number can hold more than one)."""
+        if receipt_code:
+            want = receipt_code.replace("-", "").upper()
+            rows = self.conn.execute(
+                "SELECT * FROM bookings WHERE tenant_id=? AND phone=? AND status='CONFIRMED'"
+                " ORDER BY date, time", (tenant_id, phone)).fetchall()
+            for r in rows:
+                b = Booking.from_row(r)
+                if b.receipt_code and b.receipt_code.replace("-", "").upper() == want:
+                    return b
+            return None
         row = self.conn.execute(
             "SELECT * FROM bookings WHERE tenant_id=? AND phone=? AND status='CONFIRMED'"
             " ORDER BY date, time LIMIT 1", (tenant_id, phone)).fetchone()

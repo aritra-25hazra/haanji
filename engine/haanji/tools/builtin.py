@@ -181,10 +181,10 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
             data["party"] = [b.as_dict() for b in booked]
         return ToolResult("book_appointment", ok=True, data=data, spoken=spoken)
 
-    async def cancel_appointment(phone: str, identity: str | None = None,
+    async def cancel_appointment(phone: str, identity: str | None = None, receipt_code: str | None = None,
                                  proof: ConfirmationProof | None = None,
                                  excerpt: str = "", conversation_id: str = "") -> ToolResult:
-        booking = backend.find_booking(tenant_id, phone)
+        booking = backend.find_booking(tenant_id, phone, receipt_code)
         if booking is None:
             return ToolResult("cancel_appointment", ok=False, error="no booking found",
                               spoken="Is number par koi booking nahi mili.")
@@ -329,7 +329,8 @@ def build_registry(tenant_id: str, backend: LocalBackend, pack: Pack,
                       required=["service", "date", "time", "phone"]))
     reg.register(Tool("cancel_appointment",
                       "Cancel the caller's existing appointment. Requires confirmation.",
-                      {"phone": "ten digit phone number"},
+                      {"phone": "ten digit phone number",
+                       "receipt_code": "the booking's receipt code, when the caller has more than one"},
                       cancel_appointment, read_only=False, requires_confirmation=True,
                       ledgered=True, nominal_ms=210, required=["phone"]))
     reg.register(Tool("reschedule_appointment",

@@ -716,7 +716,11 @@
       "daant me dard",
       "keeda",
       "cavity",
-      "filling"
+      "filling",
+      "dentist",
+      "tooth pain",
+      "toothache",
+      "dental"
      ]
     },
     {
@@ -816,7 +820,19 @@
       "sardi",
       "zukaam",
       "kamzori",
-      "bp check"
+      "bp check",
+      "fever",
+      "cough",
+      "cold",
+      "headache",
+      "sir dard",
+      "pet dard",
+      "stomach pain",
+      "weakness",
+      "sugar",
+      "diabetes",
+      "bp",
+      "general checkup"
      ]
     },
     {
@@ -846,7 +862,24 @@
       "bachchon ke doctor",
       "paediatrician",
       "pediatrician",
-      "baby doctor"
+      "baby doctor",
+      "child specialist",
+      "bachche ko",
+      "bacche ko",
+      "bete ko",
+      "beti ko",
+      "baby ko",
+      "my son",
+      "my daughter",
+      "my child",
+      "my baby",
+      "my kid",
+      "for my son",
+      "for my daughter",
+      "son has",
+      "daughter has",
+      "kids doctor",
+      "child doctor"
      ]
     },
     {
@@ -881,7 +914,10 @@
       "ghutne ka dard",
       "kamar dard",
       "joint pain",
-      "back pain"
+      "back pain",
+      "knee pain",
+      "bone doctor",
+      "fracture check"
      ]
     },
     {
@@ -911,7 +947,9 @@
       "gynecologist",
       "lady doctor",
       "mahila doctor",
-      "periods"
+      "periods",
+      "gynae",
+      "gyno"
      ]
     },
     {
@@ -994,6 +1032,22 @@
      "a": "Clinic pahunch kar reception par check-in kijiye, wahin token milta hai. Phone par 'mera number kab aayega' puchhenge to main line ki position bata dunga."
     },
     {
+     "q": "Report dikhani hai",
+     "a": "Report usi doctor ko dikhaiye jinhone test likha tha; unka follow-up slot laga deta hoon. Report aur purani parchi saath laiye. Kaunse doctor the?"
+    },
+    {
+     "q": "Blood test ya lab test hota hai?",
+     "a": "Clinic mein sample collection hota hai, subah 8 se 11 baje tak; kai test khaali pet hote hain. Doctor ki parchi saath laiye. Kisi doctor ka slot bhi chahiye?"
+    },
+    {
+     "q": "Video call ya online consultation hota hai?",
+     "a": "Abhi video consultation nahi hota; doctor clinic par hi dekhte hain. Follow-up ka chhota sawaal ho to isi number par WhatsApp kar sakte hain. Clinic ka slot laga dun?"
+    },
+    {
+     "q": "Doctor ghar aa sakte hain?",
+     "a": "Doctor ghar par visit nahi karte. Mareez aa na sakein aur haalat gambhir ho to 108 ya nazdeeki hospital ki madad lijiye. Clinic ka slot chahiye to bataiye."
+    },
+    {
      "q": "Emergency hai kya?",
      "a": "Hamare yahan 24 ghante emergency nahi hai. Emergency mein turant 108 par call kijiye ya nazdeeki hospital jaiye."
     }
@@ -1003,7 +1057,7 @@
    "after_hours_line": "Abhi hum band hain, isliye main kisi ko jod nahi sakta. {contact}Maine aapki baat urgent callback ke liye note kar li hai; khulte hi sabse pehle aapko call aayega.",
    "emergency_contact": "turant 108 par call kijiye ya nazdeeki hospital jaiye.",
    "closing": "Theek hai, milte hain. Apna khayal rakhiye.",
-   "scenarios": 7,
+   "scenarios": 9,
    "issues": [],
    "product": true,
    "departments": [
@@ -1068,7 +1122,11 @@
       "daant me dard",
       "keeda",
       "cavity",
-      "filling"
+      "filling",
+      "dentist",
+      "tooth pain",
+      "toothache",
+      "dental"
      ],
      "keys": [
       "KT",
@@ -1076,8 +1134,12 @@
       "TNTKCKP",
       "TNTNNTRT",
       "TNTNTRT",
+      "TNTR",
       "TNTRCKP",
+      "TNTST",
       "TNTTKN",
+      "TTC",
+      "TTPN",
       "fRNG"
      ],
      "weight": 1.25
@@ -1196,19 +1258,43 @@
       "sardi",
       "zukaam",
       "kamzori",
-      "bp check"
+      "bp check",
+      "fever",
+      "cough",
+      "cold",
+      "headache",
+      "sir dard",
+      "pet dard",
+      "stomach pain",
+      "weakness",
+      "sugar",
+      "diabetes",
+      "bp",
+      "general checkup"
      ],
      "keys": [
+      "ATC",
+      "GNRRCKP",
       "GNRRKNSRTT",
       "GNRRfSCN",
+      "KG",
       "KNS",
       "KNSR",
+      "KRT",
+      "P",
       "PCK",
       "PKR",
+      "PTTRT",
+      "SGR",
       "SKN",
       "SRT",
+      "SRTRT",
+      "STNCPN",
       "TKTRTKN",
-      "fSCN"
+      "TPTS",
+      "VKNS",
+      "fSCN",
+      "fVR"
      ],
      "weight": 1.25
     },
@@ -1236,14 +1322,47 @@
       "bachchon ke doctor",
       "paediatrician",
       "pediatrician",
-      "baby doctor"
+      "baby doctor",
+      "child specialist",
+      "bachche ko",
+      "bacche ko",
+      "bete ko",
+      "beti ko",
+      "baby ko",
+      "my son",
+      "my daughter",
+      "my child",
+      "my baby",
+      "my kid",
+      "for my son",
+      "for my daughter",
+      "son has",
+      "daughter has",
+      "kids doctor",
+      "child doctor"
      ],
      "keys": [
       "CRTKNSRTT",
+      "CRTSPCRST",
+      "CRTTKTR",
+      "KTSTKTR",
+      "NCRT",
+      "NKT",
+      "NPP",
+      "NSN",
+      "NTGTR",
+      "PCK",
       "PCKTKTR",
       "PCNKTKTR",
+      "PKCK",
+      "PPK",
       "PPTKTR",
-      "PTTRCN"
+      "PTK",
+      "PTTRCN",
+      "SNAS",
+      "TGTRAS",
+      "fRNSN",
+      "fRNTGTR"
      ],
      "weight": 1.25
     },
@@ -1277,7 +1396,10 @@
       "ghutne ka dard",
       "kamar dard",
       "joint pain",
-      "back pain"
+      "back pain",
+      "knee pain",
+      "bone doctor",
+      "fracture check"
      ],
      "keys": [
       "ART",
@@ -1287,8 +1409,11 @@
       "GTNKTRT",
       "JNTPN",
       "JTNKTRT",
+      "KNPN",
       "KNRTRT",
-      "PKPN"
+      "PKPN",
+      "PNTKTR",
+      "fRKTRCK"
      ],
      "weight": 1.25
     },
@@ -1316,9 +1441,12 @@
       "gynecologist",
       "lady doctor",
       "mahila doctor",
-      "periods"
+      "periods",
+      "gynae",
+      "gyno"
      ],
      "keys": [
+      "GN",
       "GNKNSRTT",
       "GNKRGST",
       "NRTKTR",

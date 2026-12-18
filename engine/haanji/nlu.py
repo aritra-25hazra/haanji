@@ -434,13 +434,16 @@ def time_period(text: str) -> str | None:
 
 
 # ----------------------------------------------------------------- people
+_PUNCT = re.compile(r'[,.!?;:()"]')
+
+
 def match_service(text: str, services) -> str | None:
     """Longest surface match, so 'root canal' beats 'canal'.
 
     ``services`` may be a list of catalogue names or an alias map produced by
     :meth:`Pack.service_aliases`; the alias map is what production uses, so
     that "rct" and "root canal treatment" both resolve to one service."""
-    t = f" {text.lower()} "
+    t = " " + _PUNCT.sub(" ", text.lower()) + " "                # "my son, he has fever"
     if isinstance(services, dict):
         hits = [(k, v) for k, v in services.items() if f" {k} " in t]
         return max(hits, key=lambda p: len(p[0]))[1] if hits else None

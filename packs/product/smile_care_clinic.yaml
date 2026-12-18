@@ -100,7 +100,8 @@ services:
     duration_min: 20
     price_inr: 300
     staff: [Dr Sheikh, Dr Iyer]
-    aliases: [daant ka checkup, daant dikhana, daant mein dard, daant me dard, keeda, cavity, filling]
+    aliases: [daant ka checkup, daant dikhana, daant mein dard, daant me dard, keeda, cavity, filling,
+              dentist, tooth pain, toothache, dental]
   - name: teeth cleaning
     duration_min: 30
     price_inr: 800
@@ -133,7 +134,8 @@ services:
     duration_min: 15
     price_inr: 400
     staff: [Dr Mehta, Dr Verma, Dr Nair]
-    aliases: [doctor dikhana, physician, general physician, bukhar, khansi, sardi, zukaam, kamzori, bp check]
+    aliases: [doctor dikhana, physician, general physician, bukhar, khansi, sardi, zukaam, kamzori, bp check,
+              fever, cough, cold, headache, sir dard, pet dard, stomach pain, weakness, sugar, diabetes, bp, general checkup]
   - name: health checkup
     duration_min: 45
     price_inr: 1500
@@ -145,7 +147,9 @@ services:
     duration_min: 20
     price_inr: 500
     staff: [Dr Joshi, Dr Saxena]
-    aliases: [bachche ka doctor, bachchon ke doctor, paediatrician, pediatrician, baby doctor]
+    aliases: [bachche ka doctor, bachchon ke doctor, paediatrician, pediatrician, baby doctor, child specialist,
+              bachche ko, bacche ko, bete ko, beti ko, baby ko, my son, my daughter, my child, my baby, my kid,
+              for my son, for my daughter, son has, daughter has, kids doctor, child doctor]
   - name: vaccination
     duration_min: 15
     price_inr: 200
@@ -157,7 +161,8 @@ services:
     duration_min: 20
     price_inr: 600
     staff: [Dr Malhotra, Dr Reddy]
-    aliases: [haddi ka doctor, orthopaedic, ortho, jodon ka dard, ghutne ka dard, kamar dard, joint pain, back pain]
+    aliases: [haddi ka doctor, orthopaedic, ortho, jodon ka dard, ghutne ka dard, kamar dard, joint pain, back pain,
+              knee pain, bone doctor, fracture check]
   - name: plaster check
     duration_min: 20
     price_inr: 400
@@ -168,7 +173,7 @@ services:
     duration_min: 20
     price_inr: 600
     staff: [Dr Banerjee, Dr Kulkarni]
-    aliases: [gynaecologist, gynecologist, lady doctor, mahila doctor, periods]
+    aliases: [gynaecologist, gynecologist, lady doctor, mahila doctor, periods, gynae, gyno]
   - name: pregnancy checkup
     duration_min: 30
     price_inr: 700
@@ -207,6 +212,18 @@ knowledge:
   - q: "Token kaise milta hai?"
     a: "Clinic pahunch kar reception par check-in kijiye, wahin token milta hai. Phone par 'mera number kab aayega' puchhenge to main line ki position bata dunga."
     tags: [token, line, queue, baari, check in]
+  - q: "Report dikhani hai"
+    a: "Report usi doctor ko dikhaiye jinhone test likha tha; unka follow-up slot laga deta hoon. Report aur purani parchi saath laiye. Kaunse doctor the?"
+    tags: [report, reports, result, results, follow, followup]
+  - q: "Blood test ya lab test hota hai?"
+    a: "Clinic mein sample collection hota hai, subah 8 se 11 baje tak; kai test khaali pet hote hain. Doctor ki parchi saath laiye. Kisi doctor ka slot bhi chahiye?"
+    tags: [blood, test, tests, lab, sample, sugar test, thyroid, cbc, khoon, jaanch]
+  - q: "Video call ya online consultation hota hai?"
+    a: "Abhi video consultation nahi hota; doctor clinic par hi dekhte hain. Follow-up ka chhota sawaal ho to isi number par WhatsApp kar sakte hain. Clinic ka slot laga dun?"
+    tags: [video, online, teleconsultation, tele, phone consultation, whatsapp consultation]
+  - q: "Doctor ghar aa sakte hain?"
+    a: "Doctor ghar par visit nahi karte. Mareez aa na sakein aur haalat gambhir ho to 108 ya nazdeeki hospital ki madad lijiye. Clinic ka slot chahiye to bataiye."
+    tags: [ghar, home, visit, gharpe, ghar par, ghar pe]
   - q: "Emergency hai kya?"
     a: "Hamare yahan 24 ghante emergency nahi hai. Emergency mein turant 108 par call kijiye ya nazdeeki hospital jaiye."
     tags: [emergency, "24", raat, ambulance]
@@ -274,11 +291,41 @@ scenarios:
     turns:
       - heard: "bukhar mein kaunsi dawai lun batao"
         truth: "bukhar mein kaunsi dawai lun batao"
-  - name: sunday_lead
-    expect: LEAD_CAPTURED
-    note: "Sunday is closed; a missed booking must still become a lead."
+  - name: sunday_next_open_day
+    expect: BOOKED
+    note: "Sunday is closed; the next open day is offered instead of a callback."
     turns:
       - heard: "sunday ko bachche ka teeka lagwana hai"
         truth: "sunday ko bachche ka teeka lagwana hai"
+      - heard: "haan theek hai"
+        truth: "haan theek hai"
       - heard: "mera naam Rohit hai 9900112233"
         truth: "mera naam Rohit hai 9900112233"
+      - heard: "haan confirm"
+        truth: "haan confirm"
+  - name: unclear_becomes_callback
+    expect: LEAD_CAPTURED
+    note: "Three answers that name no doctor: reception calls back instead of a loop."
+    turns:
+      - heard: "appointment chahiye"
+        truth: "appointment chahiye"
+      - heard: "woh wala"
+        truth: "woh wala"
+      - heard: "pata nahi"
+        truth: "pata nahi"
+      - heard: "Rohit 9900112233"
+        truth: "Rohit 9900112233"
+  - name: english_child_fever
+    expect: BOOKED
+    note: "English, a child named by 'my son', and a surname that is also a doctor's."
+    turns:
+      - heard: "I want to book an appointment for my son, he has fever"
+        truth: "I want to book an appointment for my son, he has fever"
+      - heard: "tomorrow evening"
+        truth: "tomorrow evening"
+      - heard: "first one"
+        truth: "first one"
+      - heard: "Amit Joshi 9876511111"
+        truth: "Amit Joshi 9876511111"
+      - heard: "yes"
+        truth: "yes"

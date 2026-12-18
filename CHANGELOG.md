@@ -4,6 +4,34 @@ All notable changes to HaanJi. Dates are when the work reached `main`.
 
 ## Unreleased
 
+* **The clinic and coaching receptionist, after a patient-style review.**
+  Real questions that went wrong, each now with a test:
+  * English: "an appointment for my son, he has fever" looped on the dental
+    list; the clinic pack now knows English and "bete ko / my son" words,
+    and a sentence's commas no longer hide a service.
+  * "Which service?" in a multi-department pack names the departments, then
+    gives examples, then takes a callback for reception; never a loop.
+  * Questions matched answers on "kya" and "hai": "video call pe
+    consultation hota hai kya" got the timings. The knowledge search now
+    matches whole words and skips words every question shares; the clinic
+    has answers for video consultations, home visits, blood tests and
+    reports.
+  * A caller's surname ("Rahul Verma") changed the doctor to Dr Verma and
+    booked a dental checkup with a physician. A name never picks the doctor
+    now, and a doctor who does not offer the service is explained ("Dr Mehta
+    General Physician hain; dental checkup Dr Sheikh aur Dr Iyer dekhte hain").
+  * "Dr Sharma se milna hai" for a doctor who does not work there says so;
+    "Dr Malhotra kal kab milenge" offers Dr Malhotra's free times.
+  * A full or closed day offers the next open day (up to a week) instead of
+    a callback, and says "aaj" or the day's name instead of "us din".
+  * Typed "pata nahi" was repaired to "dressing nahi" (patti) and ended the
+    call; everyday Hinglish and the shop's own FAQ words are never repaired.
+  * A number holding two bookings could cancel or move only the first; the
+    receipt code now picks the booking it belongs to.
+  * These apply to packs with departments; the ten research packs behave
+    exactly as before (selftest 44/44, benchmark outcomes unchanged).
+* **Queue screen on a phone:** the header wraps; the language switch was cut off.
+* **REPORT.pdf** cover says version 1.3.
 * **"Haan cancel kar do" cancels.** At "Aapki booking cancel kar dun?", the
   word "cancel" counted as a no, so the caller was asked for a new time
   instead. Now "cancel" agrees there, and a no keeps the booking ("waise hi

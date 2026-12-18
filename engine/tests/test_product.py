@@ -195,3 +195,68 @@ def test_a_no_to_cancel_kar_dun_keeps_the_booking(client, answer, phone):
     code = _book_and_get_code(client, phone)
     r = _ask_to_cancel(client, phone, code, answer)
     assert r["tools"] == [] and "waise hi rahegi" in r["reply"] and "Kaunsa din" not in r["reply"]
+
+
+def _talk(client, lines, pack=CLINIC):
+    sid = client.post("/api/sessions", json={"pack": pack}).json()["session_id"]
+    return [client.post(f"/api/sessions/{sid}/utterance", json={"text": line}).json() for line in lines]
+
+
+def test_a_second_booking_on_the_same_number_can_be_cancelled_by_its_code(client):
+    first = _book_and_get_code(client, "9876501306")
+    second = _book_and_get_code(client, "9876501306")
+    r = _ask_to_cancel(client, "9876501306", second, "haan")
+    assert r["tools"] == ["cancel_appointment"]
+    # the first booking is still there, and its own code still works
+    assert "cancel kar dun" in _talk(client, ["meri booking cancel karni hai", "mera number 9876501306 hai",
+                                             f"code {first}"])[-1]["reply"]
+
+
+def test_clinic_questions_get_their_own_answer_not_the_timings(client):
+    """Matching on 'kya'/'hai' sent every question to the timings answer."""
+    replies = {q: _talk(client, [q])[0]["reply"] for q in [
+        "video call pe consultation hota hai kya", "ghar pe doctor aa sakte hain kya",
+        "blood test karwana hai", "meri report dikhani hai", "clinic kab khulta hai"]}
+    assert "video consultation nahi" in replies["video call pe consultation hota hai kya"]
+    assert "ghar par visit nahi" in replies["ghar pe doctor aa sakte hain kya"]
+    assert "sample collection" in replies["blood test karwana hai"]
+    assert "follow-up" in replies["meri report dikhani hai"]
+    assert "subah 9 se raat 8" in replies["clinic kab khulta hai"]
+
+
+def test_a_doctor_who_does_not_work_here_is_said_so(client):
+    r = _talk(client, ["Dr Sharma se milna hai"])[0]
+    assert r["reply"].startswith("Dr Sharma hamare yahan nahi hain") and "General Physician" in r["reply"]
+    assert _talk(client, ["Mr Khanna se baat karni hai"], COACHING)[0]["reply"].startswith("Mr Khanna hamare yahan nahi")
+
+
+def test_asking_when_a_doctor_is_free_offers_that_doctors_slots(client):
+    r = _talk(client, ["Dr Malhotra kal kab milenge"])[0]
+    assert r["tools"] == ["check_availability"] and "Dr Malhotra ke saath" in r["reply"] and "Chalega" in r["reply"]
+
+
+def test_a_callers_surname_never_changes_the_doctor(client):
+    rs = _talk(client, ["bukhar ke liye dikhana hai", "kal shaam", "pehla", "Neha Joshi 9876544444"])
+    assert "Dr Joshi" not in rs[-1]["reply"] and "general consultation" in rs[-1]["reply"]
+
+
+def test_a_doctor_for_another_service_is_explained(client):
+    rs = _talk(client, ["daant mein dard hai Dr Mehta se dikhana hai", "kal"])
+    assert "Dr Mehta General Physician hain" in rs[-1]["reply"] and "Dr Sheikh" in rs[-1]["reply"]
+
+
+def test_pata_nahi_is_not_a_goodbye_and_is_never_repaired(client):
+    rs = _talk(client, ["appointment chahiye", "pata nahi"])
+    assert rs[-1]["corrected"] == "pata nahi" and not rs[-1]["end_call"]
+    assert "bukhar hai" in rs[-1]["reply"]                       # examples, not "milte hain"
+
+
+def test_a_closed_day_offers_the_next_open_day(client):
+    rs = _talk(client, ["sunday ko bachche ka teeka lagwana hai"])
+    assert "band rehte hain" in rs[0]["reply"] and "Dr " in rs[0]["reply"] and "Chalega" in rs[0]["reply"]
+
+
+def test_a_yes_to_a_slot_offer_in_an_answer_starts_the_booking(client):
+    rs = _talk(client, ["video call pe consultation hota hai kya", "haan"])
+    assert "Aur kuch puchna tha" not in rs[0]["reply"]              # one question at a time
+    assert "Kis takleef" in rs[1]["reply"]

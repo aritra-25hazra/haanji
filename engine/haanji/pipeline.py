@@ -238,6 +238,11 @@ class CallSession:
         "number", "phone", "mobile", "clinic", "salon", "lab", "test", "doctor",
         "price", "prices", "cost", "rate", "amount", "rupees", "taka", "rupaye",
         "morning", "evening", "message", "whatsapp", "call", "help", "madad",
+        # everyday Hinglish that is never a name or a service: "pata nahi" was
+        # once "repaired" to "dressing nahi" (patti) and the call ended
+        "pata", "maloom", "malum", "samajh", "kuch", "bhi", "woh", "wo", "yeh", "ye", "aur", "toh",
+        "mera", "meri", "mere", "aap", "aapka", "aapki", "hum", "main", "tha", "thi", "gaya", "gayi",
+        "raha", "rahi", "bahut", "thoda", "abhi", "phir", "kyun", "sab", "koi", "report", "video",
     }
 
     def _known_text_words(self) -> set[str]:
@@ -252,6 +257,8 @@ class CallSession:
             for entry in self.lexicon.entries:
                 for form in entry.forms():
                     known |= {w.lower() for w in form.split()}
+            for q, _a, tags in getattr(self.pack, "knowledge", []):        # the shop's own FAQ words
+                known |= {w.lower().strip("?.,!") for w in q.split()} | {t.lower() for tag in tags for t in tag.split()}
             self._known_cache = known
         return self._known_cache
 
