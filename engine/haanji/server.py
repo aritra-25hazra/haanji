@@ -114,6 +114,7 @@ MAX_RECORD_BYTES = 26 * 1024 * 1024
 DIGEST_HOUR = int(os.environ.get("HAANJI_DIGEST_HOUR", "20"))          # IST
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SESSION_IDLE_S = 1800
+LIVE_IDLE_S = 300            # a call quiet this long is not "right now" (a closed tab never says goodbye)
 
 os.makedirs(VAR_DIR, exist_ok=True)
 backup_mod.restore_on_boot(VAR_DIR)                # HAANJI_RESTORE_FROM, only into an empty data dir
@@ -2912,6 +2913,9 @@ async def sessions_live(request: Request, pack: str | None = None):
             continue
         if allowed is not None and h.rt.pack_id not in allowed:
             continue
+        idle = time.monotonic() - h.last_used
+        if not h.human and (h.session.ctx.flags.get("ended") or idle > LIVE_IDLE_S):
+            continue                                   # "Right now" is calls that are still going
         last_caller = next((t.text for t in reversed(h.session.ctx.turns) if t.speaker is Speaker.CALLER), "")
         out.append({"sid": sid, "pack": h.rt.pack_id, "channel": h.channel, "phone": _mask(h.phone),
                     "human": h.human, "turns": len(h.session.ctx.turns), "last_caller": last_caller,

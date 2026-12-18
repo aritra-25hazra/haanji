@@ -4,6 +4,51 @@ All notable changes to HaanJi. Dates are when the work reached `main`.
 
 ## Unreleased
 
+* **After a clinic-owner and professor review (2026-12-18).** All 26 findings
+  were worked through; each fix has a test.
+  * **Emergencies:** "seene mein dard", "saans nahi aa rahi", "behosh" and a
+    child's high fever say *call 108 or go to the nearest hospital* first, at
+    any hour. A transfer is never promised; when the clinic is closed the
+    caller hears so and the owner gets an urgent callback. The clinic's rules
+    are `emergency.*`, so the owner's Today lists the call as URGENT on top,
+    and the phone notification says "URGENT: emergency call".
+  * **The caller's language:** a caller who writes English gets the booking
+    in English: offers, the read-back, the confirmation, cancelling. Hinglish
+    callers are unchanged; the clinic's FAQ answers stay in Hinglish.
+  * **Booking state:** a cancelled or moved booking's receipt page says
+    "This booking was cancelled" and links the cancel receipt. `/verify` has
+    a box for a typed code. Cancelling reads the booking back ("kal subah
+    9 baje Dr Verma ke saath wali booking cancel kar dun?"), and a cancel is
+    its own outcome, CANCELLED.
+  * **Answers to the question asked:** a doctor's hours come before their
+    free times; after closing time "today" is closed, not "full". Each offer
+    names its doctor. The read-back says the fee. A day the caller named
+    ("Sunday") is said by name, and so is a day we moved to.
+  * **WhatsApp:** the confirmation carries the card's details (fee, arrive-by
+    and token, address, map, what to bring, how to change it). The receipt
+    link is on the console's own address. The greeting says "message kiya" and
+    "Ye chat record ke liye save hoti hai", and no second greeting comes
+    mid-thread. A returning customer with a booking still to come hears about
+    that booking, not "pichhli baar".
+  * **The card:** one language per card (packs give `visit.hi`). Coaching
+    cards say Student and teacher, and service names read "JEE demo class".
+  * **Owner screens:** "Active bookings" with the number cancelled since and
+    a note on why call outcomes differ. "Right now" lists only calls still
+    going. Leaving the sample asks for a sign-in and says why. The Queue page
+    says demo changes are off. The waiting-room screen says when the clinic
+    opens. The sample shop's "last service" matches its calendar.
+  * **Links:** `/talk`, `/verify`, `/whatsapp`, `/my-data` and `/transparency`
+    on the console's address redirect to the engine. The WhatsApp simulator is
+    linked from the landing page and the top bar.
+  * **Phone and accessibility:** during a call on a phone, the `/talk` header
+    folds away. There is a skip link on every console page; the "Full call"
+    links name their time; the chart legend is dark text.
+  * **Numbers:** the README's noise table is generated from `results.json`
+    (it had drifted by 0.1 to 0.02 points from the landing). The landing puts
+    the Whisper pilot (33.8% → 29.2%) beside the synthetic headline. `/how`
+    says "names, services and places in sentences" and links the public CI
+    run of the scenarios. The test badge links CI.
+
 * **The clinic and coaching receptionist, after a patient-style review.**
   Real questions that went wrong, each now with a test:
   * English: "an appointment for my son, he has fever" looped on the dental

@@ -60,6 +60,7 @@ export default function Queue() {
     <Page title={t("Queue")} sub={t("Today's tokens, doctor by doctor.")}
           actions={<a className="btn btn-ghost" href={screen} target="_blank" rel="noopener noreferrer"><Icon name="external" small />{t("Waiting-room screen")}</a>}>
       {note && <div className="banner" role="status"><Icon name="check" small />{note}</div>}
+      {readOnly && <p className="muted"><Chip kind="muted" title={t("This is the public demo, so bookings cannot be changed here. A shop's own console, with sign-in, can.")}>{t("Demo: changes are switched off")}</Chip> {t("Check in, Next patient and walk-ins work in a shop's own console, with sign-in.")}</p>}
       {data?.as_of && <p className="muted">{t("It is closed now, so the sample shows the queue at {time} on {day}.", { time: data.as_of.time, day: fmtDate(data.as_of.day) })}</p>}
       {loading && !data ? <Loading kind="staff" /> : error && !data ? (
         <Empty>{t("Could not load: {error}", { error })}<button className="btn btn-ghost btn-sm" onClick={reload}>{t("Try again")}</button></Empty>

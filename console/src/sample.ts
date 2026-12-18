@@ -201,7 +201,9 @@ function build(p: PackInfo, now: Date): Shop {
   const customers: Customer[] = people.map((person) => {
     const mine = bookings.filter((b) => b.phone === person.phone);
     const done = mine.filter((b) => b.status === "COMPLETED").sort((a, b) => a.date.localeCompare(b.date));
-    const latest = [...mine].filter((b) => b.status !== "CANCELLED").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).pop();
+    // "last service" is the last one that has happened (today counts), the same one the calendar shows
+    const kept = [...mine].filter((b) => b.status !== "CANCELLED").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const latest = kept.filter((b) => b.date <= day).pop() ?? kept[0];
     return {
       phone: person.phone, name: person.name, last_service: latest?.service ?? null,
       last_visit: done.length ? done[done.length - 1]!.date : null, visits: done.length,

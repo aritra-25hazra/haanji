@@ -78,5 +78,16 @@
    "error_without": 0.4774,
    "error_with": 0.0183
   }
- ]
+ ],
+ "real_asr": {
+  "label": "synthetic Indian-English speech (macOS say: Rishi, Aman, Tara) through faster-whisper small, English decoding, no hints; bridge with the frame-word, short-form and merged-token rules",
+  "recogniser": "faster-whisper:small:en",
+  "utterances": 300,
+  "entities": 219,
+  "error_without": 0.3379,
+  "error_with": 0.2922,
+  "reduction_pct": 13.5,
+  "harmful": 0,
+  "synthetic_speech": true
+ }
 }

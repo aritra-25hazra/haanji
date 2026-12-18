@@ -28,7 +28,7 @@ export default function HowItWorks() {
   ];
   const rows: [string, string, string, string?][] = [
     [t("Misheard names, services, times"), pct(h.entity_error_rate_without_bhasha!), pct(h.entity_error_rate_with_bhasha!, 2), t("at {noise} recogniser errors", { noise: pct(h.noise_rate!, 0) })],
-    [t("Corrections that made a word worse"), "—", String(h.harmful_corrections_transcript), t("of {n} words checked", { n: h.entities_scored!.toLocaleString("en-IN") })],
+    [t("Corrections that made a word worse"), "—", String(h.harmful_corrections_transcript), t("of {n} names, services and places checked, in {s} sentences", { n: h.entities_scored!.toLocaleString("en-IN"), s: (h.sentences_scored ?? 0).toLocaleString("en-IN") })],
     [t("Calls that end the way they should"), pct(h.task_success_without_bhasha!), pct(h.task_success_with_bhasha!), t("noisy calls")],
     [t("Median reply, read questions"), ms(h.read_turn_p50_without_speculation!), ms(h.read_turn_p50_with_speculation!), t("{p}% of early lookups were used", { p: Math.round(h.speculation_hit_rate! * 100) })],
     [t("Slow replies (p90), read questions"), ms(h.read_turn_p90_without_speculation!), ms(h.read_turn_p90_with_speculation!)],
@@ -84,12 +84,14 @@ function RunScenarios({ live, allowed, pack }: { live: boolean; allowed: boolean
     setBusy(true); setError(null);
     try { setOut(await engine.selftest(pack)); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
+  // Without the owner's sign-in, the same 44 scenarios run in CI on every push, in public.
+  const ciLink = <a href="https://github.com/aritra-25hazra/haanji/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">{t("See them pass in the latest CI run (public)")}</a>;
   return (
     <Panel title={t("Run the scenarios yourself")} hint={businessName(pack)}
            actions={<button className="btn btn-primary btn-sm" onClick={run} disabled={!live || !allowed || busy}>
              {busy ? t("Running…") : n ? t("Run {n} scenarios", { n }) : t("Run the scenarios")}</button>}>
-      {!live ? <Empty><p>{t("This runs on the live engine. Switch Sample off once the engine is awake.")}</p></Empty>
-        : !allowed ? <Empty><p>{t("Only the owner can run the scenarios.")}</p></Empty>
+      {!live ? <Empty><p>{t("This runs on the live engine. Switch Sample off once the engine is awake.")} {ciLink}</p></Empty>
+        : !allowed ? <Empty><p>{t("Only the owner can run the scenarios.")} {ciLink}</p></Empty>
         : error ? <Empty><p>{error}</p></Empty>
         : out ? (
           <div className="body">

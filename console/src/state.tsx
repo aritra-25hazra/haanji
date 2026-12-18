@@ -69,7 +69,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [pack, setPackState] = useState<string>(stored);
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [hasToken, setHasToken] = useState<boolean>(() => !!getToken());
+  const [, setHasToken] = useState<boolean>(() => !!getToken());   // a sign-in or sign-out re-renders the app
   // On with ?sample=1 (a link for a teacher or a client) or from the switch; remembered per browser.
   const [sampleView, setSampleState] = useState<boolean>(() => {
     try {
@@ -143,7 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loginError: LOGIN_ERROR,
       loginTicket: LOGIN_TWOFA,
     };
-  }, [status, checked, pack, setPack, refresh, allowed, authChecked, hasToken, user, signIn, signOut, signOutEverywhere, sampleView, setSampleView]);
+  }, [status, checked, pack, setPack, refresh, allowed, authChecked, user, signIn, signOut, signOutEverywhere, sampleView, setSampleView]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -61,7 +61,9 @@ export default function Dashboard() {
         <Tile index={0} label={t("Calls today")} value={data.calls_today}
               foot={data.calls_yesterday == null ? undefined : data.calls_yesterday === 0 ? t("no calls yesterday")
                     : t("yesterday {n} · {diff}", { n: data.calls_yesterday, diff: `${data.calls_today >= data.calls_yesterday ? "+" : ""}${data.calls_today - data.calls_yesterday}` })} />
-        <Tile index={1} label={t("Bookings")} value={data.bookings_confirmed} foot={t("worth {amount}", { amount: fmtInr(data.revenue_booked_inr) })} />
+        <Tile index={1} label={t("Active bookings")} value={data.bookings_confirmed}
+              foot={t("worth {amount}", { amount: fmtInr(data.revenue_booked_inr) }) + (data.bookings_cancelled ? " · " + t("{n} cancelled", { n: data.bookings_cancelled }) : "")}
+              hint={t("Bookings today's calls made that are still on the calendar. 'How calls ended' counts calls, so a booking cancelled later still shows there as Booked.")} />
         <Tile index={2} label={t("Needs a callback")} value={callbacks} foot={callbacks ? t("list below") : t("none left")} />
         <Tile index={3} label={t("Missed calls recovered")} value={`${data.missed_calls.recovered}/${data.missed_calls.total}`} foot={t("by WhatsApp")} />
         <Tile index={4} label={t("₹ per call")} value={data.calls_total ? data.cost.ai_per_call_inr : "—"} decimals={2} prefix="₹" mono
@@ -84,7 +86,8 @@ export default function Dashboard() {
               <Tooltip cursor={{ fill: "rgba(27,59,140,.06)" }} contentStyle={{ borderRadius: 8, border: "1px solid rgba(27,59,140,.14)", fontSize: 13 }} />
               {/* recharts reads attributes, not CSS variables: these are the system's cobalt and marigold. */}
               {/* No grow-in: the panel refreshes every 5 s and would replay it each time. */}
-              <Legend verticalAlign="top" align="right" height={28} iconType="square" wrapperStyle={{ fontSize: 13 }} />
+              <Legend verticalAlign="top" align="right" height={28} iconType="square" wrapperStyle={{ fontSize: 13 }}
+                      formatter={(value) => <span style={{ color: "var(--ink)" }}>{value}</span>} />
               <Bar dataKey="calls" name={t("Calls")} fill="#1B3B8C" radius={[3, 3, 0, 0]} isAnimationActive={false} />
               <Bar dataKey="booked" name={t("Bookings")} fill="#F5B91E" radius={[3, 3, 0, 0]} isAnimationActive={false} />
             </BarChart>
@@ -188,7 +191,7 @@ function Callbacks({ pack, live }: { pack: string; live: boolean }) {
                   : <span className="mono">{c.phone ?? t("no number")}</span>}
                 <span className="ask"><Chip kind={why.urgent ? "bad" : "muted"}>{why.urgent ? `URGENT · ${why.tag}` : why.tag}</Chip> “{why.ask}”</span>
                 <OutcomeChip outcome={c.outcome} />
-                <Link to={`/calls/${encodeURIComponent(c.call_id)}`}>{t("Full call")}</Link>
+                <Link to={`/calls/${encodeURIComponent(c.call_id)}`} aria-label={t("Full call, {time}", { time: fmtTime(c.started_at) })}>{t("Full call")}</Link>
               </li>
             ))}
             {all.length > shown && (

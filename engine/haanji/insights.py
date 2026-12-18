@@ -48,6 +48,7 @@ def cost_per_call(receptionist_monthly: int = RECEPTIONIST_MONTHLY,
 # The engine's notes on the day, in the console's two languages.
 LINES = {
     "hi": {"calls": "Aaj {calls} aayi; {booked} booking bani ({pct}%).",
+           "cancelled": "Inme se {n} baad mein cancel hui; calendar par {active} hain.",
            "revenue": "Aaj bani bookings catalogue ke daam se lagbhag ₹{revenue} ki hain.",
            "missed": "{total} missed calls mein se {recovered} WhatsApp se wapas aaye.",
            "busy": "Sabse busy ghanta ab tak: {hour}:00, {calls}.",
@@ -55,6 +56,7 @@ LINES = {
            "spec": "Speculation ne {started} mein se {hits} tool calls poochhe jaane se pehle hi taiyaar rakhe.",
            "cost": "Ek jawab di gayi call ka kharcha ≈ ₹{ai}; part-time receptionist pe ≈ ₹{rec} per call."},
     "en": {"calls": "{calls} came in today; {booked} became bookings ({pct}%).",
+           "cancelled": "{n} of them were cancelled later; {active} are on the calendar.",
            "revenue": "Today's bookings are worth about ₹{revenue} at catalogue prices.",
            "missed": "{recovered} of {total} missed calls came back on WhatsApp.",
            "busy": "Busiest hour so far: {hour}:00, {calls}.",
@@ -96,8 +98,9 @@ def compute(tenant_id: str, store: DemoStore, backend: LocalBackend,
     price_of = {s["name"]: (s["price_inr"] or 0) for s in backend.services(tenant_id)}
     codes = {code for c in calls_today if c["outcome"] in ("BOOKED", "RESCHEDULED")
              for code in json.loads(c.get("receipts_json") or "[]")}
-    bookings = [b for b in backend.bookings(tenant_id)
-                if b.receipt_code in codes and b.status != "CANCELLED" and b.customer_name != "walk-in"]
+    made = [b for b in backend.bookings(tenant_id) if b.receipt_code in codes and b.customer_name != "walk-in"]
+    bookings = [b for b in made if b.status != "CANCELLED"]
+    cancelled = len(made) - len(bookings)
     revenue = sum(price_of.get(b.service, 0) for b in bookings)
 
     # The console's callback list: recent calls that ended needing a person.
@@ -113,6 +116,8 @@ def compute(tenant_id: str, store: DemoStore, backend: LocalBackend,
         booked = outcomes.get("BOOKED", 0)
         lines.append(w["calls"].format(calls=_calls(len(calls_today)), booked=booked,
                                        pct=booked * 100 // max(len(calls_today), 1)))
+        if cancelled:
+            lines.append(w["cancelled"].format(n=cancelled, active=len(bookings)))
     if revenue:
         lines.append(w["revenue"].format(revenue=f"{revenue:,}"))
     if missed["total"]:
@@ -137,6 +142,7 @@ def compute(tenant_id: str, store: DemoStore, backend: LocalBackend,
         "outcomes": outcomes,
         "by_hour": [{"hour": h, **v} for h, v in sorted(by_hour.items())],
         "bookings_confirmed": len(bookings),
+        "bookings_cancelled": cancelled,
         "revenue_booked_inr": revenue,
         "leads_open": leads_open,
         "missed_calls": missed,

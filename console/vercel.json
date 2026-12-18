@@ -43,5 +43,32 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/talk",
+      "destination": "/engine/talk",
+      "permanent": false
+    },
+    {
+      "source": "/verify",
+      "destination": "/engine/verify",
+      "permanent": false
+    },
+    {
+      "source": "/whatsapp",
+      "destination": "/engine/whatsapp",
+      "permanent": false
+    },
+    {
+      "source": "/my-data",
+      "destination": "/engine/my-data",
+      "permanent": false
+    },
+    {
+      "source": "/transparency",
+      "destination": "/engine/transparency",
+      "permanent": false
+    }
   ]
 }

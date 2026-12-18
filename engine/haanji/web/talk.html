@@ -126,6 +126,11 @@
   .bkcard .bk-actions a, .bkcard .bk-actions button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
                      border: 1px solid var(--marigold); background: transparent; color: var(--marigold); cursor: pointer; text-decoration: none; }
   .bkcard .bk-actions a:hover, .bkcard .bk-actions button:hover { background: rgba(245, 185, 30, .15); }
+  /* a phone during a call: the chat gets the room; pack, phone and the extra toggles fold away */
+  @media (max-width: 600px) {
+    body.in-call .controls .field, body.in-call #dev, body.in-call .talk-lang { display: none; }
+    body.in-call .topbar { padding-block: 8px; min-height: 0; }
+  }
   @media (max-width: 600px) { .bkcard dl { grid-template-columns: 1fr; gap: 1px; } .bkcard dd { margin-bottom: 5px; } }
   .chip-slot { background: rgba(255, 247, 230, .1); }
   /* before the call the hint sits in the middle of the empty space, not at its top */
@@ -634,7 +639,7 @@
     $("biz").textContent = res.business;
     row("agent", res.greeting); speak(res.greeting);
     listenForHuman();
-    $("start").hidden = true; $("end").hidden = false;
+    $("start").hidden = true; $("end").hidden = false; document.body.classList.add("in-call");
     tm.start();
     $("text").focus();
   }
@@ -643,7 +648,7 @@
     stopListening();
     if (sid) await api("api/sessions/" + sid, { method: "DELETE" }).catch(function () {});
     sid = null;
-    $("start").hidden = false; $("end").hidden = true;
+    $("start").hidden = false; $("end").hidden = true; document.body.classList.remove("in-call");
     tm.stop();
     if (!silent) sys(L("Call ended", "Call khatam"));
     stopMic();
@@ -683,7 +688,7 @@
     emit("turn", { turn: t });
     speak(t.reply);
     if (t.end_call) {
-      sid = null; $("start").hidden = false; $("end").hidden = true; tm.stop(); stopMic();
+      sid = null; $("start").hidden = false; $("end").hidden = true; document.body.classList.remove("in-call"); tm.stop(); stopMic();
       sys(L("Call ended", "Call khatam") + " · outcome " + (t.outcome || "").replace(/_/g, " ").toLowerCase());
       emit("end", { outcome: t.outcome });
       said = new Set(); setTimeout(renderSuggest, 0);           // the lines are ready for the next call

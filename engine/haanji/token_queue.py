@@ -191,7 +191,26 @@ class TokenQueue:
             out.append({"staff": line["staff"], "department": line["department"],
                         "serving": line["serving"]["label"] if line["serving"] else None,
                         "next": [t["label"] for t in line["waiting"][:3]], "waiting": len(line["waiting"])})
-        return {"day": self.day, "lines": out}
+        return {"day": self.day, "lines": out, **self.opening()}
+
+    def opening(self) -> dict[str, Any]:
+        """Whether the shop is open now and, if not, when it next opens (by the pack's hours)."""
+        import datetime as _dt
+        now = self.b.now()
+        minute = now.hour * 60 + now.minute
+        for ahead in range(0, 8):
+            day = now.date() + _dt.timedelta(days=ahead)
+            hours = self.pack.hours.get(day.weekday())
+            if not hours:
+                continue
+            o = int(hours[0][:2]) * 60 + int(hours[0][3:5])
+            c = int(hours[1][:2]) * 60 + int(hours[1][3:5])
+            if ahead == 0 and o <= minute < c:
+                return {"open_now": True}
+            if ahead == 0 and minute >= c:
+                continue
+            return {"open_now": False, "opens": {"day": day.isoformat(), "time": hours[0], "today": ahead == 0}}
+        return {"open_now": False}
 
     def position(self, phone: str) -> dict[str, Any] | None:
         """Where a caller stands today: their token, how many are ahead and a

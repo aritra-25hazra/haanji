@@ -619,3 +619,7 @@ details.tech summary { cursor: pointer; color: var(--ink-2); font-size: 14px; mi
 .q-line .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .q-walkin { display: grid; grid-template-columns: 2fr 1.4fr 1.2fr auto; gap: 12px; align-items: end; padding: 14px 18px; }
 @media (max-width: 720px) { .q-walkin { grid-template-columns: 1fr; } }
+
+/* skip link: hidden until a keyboard user tabs to it */
+.skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--marigold); color: var(--cobalt); padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+.skip:focus { left: 8px; }

@@ -72,7 +72,14 @@
     const grid = $("grid");
     if (!d) { grid.innerHTML = '<p class="empty">' + S.esc(L("The server is waking up; this screen refreshes on its own.", "Server jaag raha hai; ye screen apne aap refresh hogi.")) + "</p>"; return; }
     const lines = d.lines.filter(function (l) { return l.serving || l.waiting; });
-    if (!lines.length) { grid.innerHTML = '<p class="empty">' + S.esc(L("No one is waiting right now.", "Abhi koi line mein nahi hai.")) + "</p>"; last = {}; return; }
+    if (!lines.length) {
+      let msg = L("No one is waiting right now.", "Abhi koi line mein nahi hai.");
+      if (d.open_now === false && d.opens) {
+        const when = d.opens.today ? L("today", "aaj") : new Date(d.opens.day + "T12:00:00Z").toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" });
+        msg = L("Closed now. Opens " + when + " at " + d.opens.time + ".", "Abhi band hai. " + when + " " + d.opens.time + " baje khulega.");
+      }
+      grid.innerHTML = '<p class="empty">' + S.esc(msg) + "</p>"; last = {}; return;
+    }
     grid.innerHTML = lines.map(function (l) {
       const changed = last[l.staff] !== undefined && last[l.staff] !== l.serving;
       return '<section class="line' + (changed ? " flash" : "") + '">' +

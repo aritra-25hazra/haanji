@@ -1,4 +1,5 @@
-/* The landing hero: one real call from the README, replayed on a loop. */
+/* The landing hero: the README's root-canal call (dental_clinic pack), told
+   with the product clinic's name and dentist, replayed on a loop. */
 (function () {
   "use strict";
   const S = window.Signboard;
@@ -6,7 +7,7 @@
   if (!root || !S) return;
 
   const SCRIPT = [
-    { who: "agent", text: "Haanji, Smile Care Dental. Main aapki kya madad karun?" },
+    { who: "agent", text: "Haanji, Smile Care Clinic. Kis doctor ya kis takleef ke liye call kiya?" },
     { who: "caller", text: "haan ji mujhe rut kanal karwana tha",
       repair: { from_token: "rut kanal", to_surface: "root canal", asr_confidence: 0.32 } },
     { who: "agent", text: "Theek hai. Kis din ka time dekhun?", ms: 22 },

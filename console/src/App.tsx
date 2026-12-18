@@ -100,8 +100,9 @@ export default function App() {
   if (marketing) {
     return (
       <>
+        <a className="skip" href="#main">{t("Skip to content")}</a>
         <MarketingBar />
-        <main className="main marketing" id="main">{routes}</main>
+        <main className="main marketing" id="main" tabIndex={-1}>{routes}</main>
         <SiteFooter />
         <HelpChat />
       </>
@@ -109,6 +110,7 @@ export default function App() {
   }
   return (
     <>
+      <a className="skip" href="#main">{t("Skip to content")}</a>
       <header className="topbar">
         <Link className="wordmark" to={user ? "/dashboard" : "/"}>HaanJi <span className="dev">हाँजी</span></Link>
         <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="app-nav"
@@ -135,6 +137,7 @@ export default function App() {
           <AiChip />
           <LangSwitch />
           <a href="/engine/talk" target="_blank" rel="noopener noreferrer" aria-label={t("Talk to HaanJi (opens a new tab)")}><span>Talk</span><Icon name="external" small /></a>
+          <a href="/engine/whatsapp" target="_blank" rel="noopener noreferrer" aria-label={t("WhatsApp simulator (opens a new tab)")}><span>WhatsApp</span><Icon name="external" small /></a>
           {user && (
             <button className="who" onClick={signOut} title={t("{phone} · {role} · sign out on this device", { phone: user.phone, role: user.role })}>
               <span>{user.name || user.phone}</span><small>{user.role}</small>
@@ -142,7 +145,7 @@ export default function App() {
           )}
         </div>
       </header>
-      <main className="main" id="main">{routes}</main>
+      <main className="main" id="main" tabIndex={-1}>{routes}</main>
       <HelpChat />
     </>
   );

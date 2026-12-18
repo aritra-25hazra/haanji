@@ -41,7 +41,8 @@ export function Icon({ name, small = false }: { name: string; small?: boolean })
 // ── layout ─────────────────────────────────────────────────────────────────
 export function Page({ title, sub, actions, children }:
   { title: string; sub?: string; actions?: ReactNode; children: ReactNode }) {
-  const { mode, refresh, sampleView, setSampleView } = useApp();
+  const { mode, refresh, sampleView, setSampleView, authRequired, user } = useApp();
+  const needsSignIn = authRequired && !user;
   useT();
   useEffect(() => { document.title = `${title} · HaanJi`; }, [title]);
   return (
@@ -56,7 +57,10 @@ export function Page({ title, sub, actions, children }:
       {mode === "demo" && sampleView && (
         <div className="banner" role="status" data-testid="sample-banner">
           <span><b>{t("Sample data:")}</b> {t("a made-up shop with 100 customers, only to show how it works. None of it is real.")}</span>
-          <button className="btn btn-ghost btn-sm" onClick={() => setSampleView(false)}>{t("Show real data")}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => {
+            if (needsSignIn) { try { sessionStorage.setItem("haanji.loginWhy", "live"); } catch { /* note only */ } }
+            setSampleView(false);
+          }}>{needsSignIn ? t("Sign in to see live data") : t("Show real data")}</button>
         </div>
       )}
       {mode === "offline" && (

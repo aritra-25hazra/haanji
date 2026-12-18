@@ -55,6 +55,7 @@ class Facts:
     languages: int
     headline: dict = field(default_factory=dict)      # research/results.json, as the bench wrote it
     ledger: dict = field(default_factory=dict)
+    transcripts: dict = field(default_factory=dict)   # the noise sweep, by noise level ("0.30")
     version: str = ""
 
     @property
@@ -94,7 +95,8 @@ def facts() -> Facts:
     return Facts(tests=total, tests_per_file=per_file, packs=packs,
                  scenarios=sum(p["scenarios"] for p in packs),
                  languages=len({p["language"] for p in packs}),
-                 headline=results["headline"], ledger=results["ledger"], version=__version__)
+                 headline=results["headline"], ledger=results["ledger"],
+                 transcripts=results.get("transcripts", {}), version=__version__)
 
 
 # ------------------------------------------------------------------ rules
@@ -134,7 +136,18 @@ README_RULES: list[Rule] = [
          lambda m, f: f"{m.group(1)}{word(f.pack_count)}{m.group(2)}"),
     Rule("selftest with a model", _rx(r"(# the )\d+( scenarios, with a model talking)"),
          lambda m, f: f"{m.group(1)}{f.scenarios}{m.group(2)}"),
+    Rule("noise table", _rx(r"^\| (15|30|45)% \| [\d.]+% \| [\d.]+% \| [\d.]+% \| [\d.]+% \| \d+ \|$"),
+         lambda m, f: _noise_row(m.group(1), f)),
 ]
+
+
+def _noise_row(level: str, f: Facts) -> str:
+    """One row of the README's noise table, from the same results.json the landing reads."""
+    t = f.transcripts.get(f"0.{level}") or {}
+    if not t:
+        return f"| {level}% | – | – | – | – | – |"
+    return (f"| {level}% | {t['entity_error_rate_off'] * 100:.1f}% | {t['entity_error_rate_on'] * 100:.2f}% "
+            f"| {t['relative_reduction_pct']:.1f}% | {t['precision'] * 100:.1f}% | {t['corrections']['harmful']} |")
 
 
 def _pack_table_rows(m: re.Match, f: Facts) -> str:

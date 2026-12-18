@@ -260,3 +260,59 @@ def test_a_yes_to_a_slot_offer_in_an_answer_starts_the_booking(client):
     rs = _talk(client, ["video call pe consultation hota hai kya", "haan"])
     assert "Aur kuch puchna tha" not in rs[0]["reply"]              # one question at a time
     assert "Kis takleef" in rs[1]["reply"]
+
+
+# ── the clinic-owner and professor review (2026-12-18) ──────────────────────
+def test_an_emergency_says_108_first_and_never_promises_a_transfer(client):
+    for line in ["papa ke seene mein bahut dard ho raha hai", "mummy ko saans nahi aa rahi", "dadi behosh ho gayi hain"]:
+        r = _talk(client, [line])[0]
+        assert r["reply"].startswith("Ye emergency lag rahi hai. Turant 108 par call kijiye"), line
+        assert "line par rahiye" not in r["reply"] and "jod raha hoon" not in r["reply"]
+        assert r["guard"].startswith("emergency.") and r["outcome"] == "HANDED_OFF"
+
+
+def test_an_english_caller_is_answered_in_english(client):
+    rs = _talk(client, ["I want to book an appointment for my son, he has fever", "tomorrow evening", "first one",
+                        "Amit Shah 9876512345"])
+    assert rs[0]["reply"] == "Sure. Which day shall I look at?"
+    assert "Does that work?" in rs[1]["reply"] and "Dr " in rs[1]["reply"]
+    assert rs[-1]["reply"].startswith("Let me read that back: child consultation") and "Shall I confirm?" in rs[-1]["reply"]
+    assert "The fee is ₹500" in rs[-1]["reply"]
+    assert rs[0]["reply"] != _talk(client, ["mujhe bukhar ke liye doctor dikhana hai"])[0]["reply"]   # Hinglish stays Hinglish
+
+
+def test_the_read_back_says_the_fee_and_a_cancel_names_the_booking(client):
+    rs = _talk(client, ["mujhe bukhar ke liye doctor dikhana hai", "kal subah ka time mil jayega", "haan ji wahi theek hai",
+                        "mera naam Ravi Kumar hai number 9876501307"])
+    assert "Fees 400 rupaye clinic par dena hoga" in rs[-1]["reply"]
+    code = _book_and_get_code(client, "9876501308")
+    rs = _talk(client, ["meri booking cancel karni hai", "mera number 9876501308 hai", f"code {code}"])
+    assert "ke saath wali booking cancel kar dun" in rs[-1]["reply"] and "Dr " in rs[-1]["reply"]
+    done = _talk(client, ["meri booking cancel karni hai", "mera number 9876501308 hai", f"code {code}", "haan"])[-1]
+    assert done["outcome"] == "CANCELLED"
+
+
+def test_whatsapp_confirmation_carries_the_card_and_no_greeting_mid_thread(client):
+    replies, visitor = [], None                       # the simulator page keeps the pass between messages
+    for line in ["mujhe daant mein dard hai dentist dikhana hai", "kal subah 10 baje mil jayega?", "Anita Rao", "haan"]:
+        r = client.post("/api/wa/incoming", json={"pack": CLINIC, "phone": "9811144409", "text": line,
+                                                  "visitor": visitor}).json()
+        visitor = r["visitor"]
+        replies += [x["text"] for x in r["replies"]]
+    assert "message kiya?" in replies[0] and "call kiya?" not in replies[0]
+    done = replies[-1]
+    for part in ("Fees: ₹300", "Pata: ", "Map: https://www.google.com/maps/search/", "Saath laiye: ", "/verify?code="):
+        assert part in done, part
+    nxt = client.post("/api/wa/incoming", json={"pack": CLINIC, "phone": "9811144409", "text": "meri booking cancel karni hai",
+                                                "visitor": visitor}).json()
+    assert not any(x["text"].startswith("Haanji, Smile Care Clinic") for x in nxt["replies"])   # same thread: no new greeting
+
+
+def test_the_verify_page_reads_the_booking_state_and_takes_a_typed_code(client):
+    page = client.get("/verify").text
+    assert 'id="codeform"' in page and "cancel_appointment" in page and "previous_booking_id" in page
+
+
+def test_the_waiting_room_screen_says_when_the_clinic_opens(client):
+    d = client.get("/api/queue/display", params={"pack": CLINIC}).json()
+    assert "open_now" in d and (d["open_now"] or "opens" in d)

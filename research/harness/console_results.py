@@ -44,6 +44,14 @@ def render() -> str:
         "noise": [{"noise": float(k), "sentences": v["sentences"], "error_without": v["entity_error_rate_off"],
                    "error_with": v["entity_error_rate_on"]} for k, v in sorted(r["transcripts"].items(), key=lambda kv: float(kv[0]))],
     }
+    real = ROOT / "research" / "real_asr.json"
+    if real.exists():                      # the real-recogniser pilot, shown beside the synthetic headline
+        a = json.loads(real.read_text(encoding="utf-8"))
+        o = a["overall"]
+        out["real_asr"] = {"label": a["label"], "recogniser": a["recognisers"][0], "utterances": o["utterances"],
+                           "entities": o["entities"], "error_without": o["entity_error_rate_off"],
+                           "error_with": o["entity_error_rate_on"], "reduction_pct": o["relative_reduction_pct"],
+                           "harmful": o["corrections"]["harmful"], "synthetic_speech": a.get("synthetic_speech", False)}
     return json.dumps(out, ensure_ascii=False, indent=1) + "\n"
 
 

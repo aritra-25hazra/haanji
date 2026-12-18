@@ -79,6 +79,8 @@ export interface Insights {
   outcomes: Record<string, number>;
   by_hour: { hour: string; calls: number; booked: number }[];
   bookings_confirmed: number;
+  /** made by today's calls and cancelled since (engine 1.3+) */
+  bookings_cancelled?: number;
   revenue_booked_inr: number;
   leads_open: number;
   missed_calls: { total: number; recovered: number };

@@ -32,7 +32,9 @@ export default function Home() {
   const ideas = [
     { name: "Bhasha", title: t("Hears shop words right"),
       num: `${pct(h.entity_error_rate_without_bhasha!)} → ${pct(h.entity_error_rate_with_bhasha!, 2)}`,
-      text: t("misheard names, services and times when the speech recogniser gets {noise} of words wrong; {harm} corrections made a word worse.", { noise: pct(h.noise_rate!, 0), harm: h.harmful_corrections_transcript! }) },
+      text: t("misheard names, services and times when the speech recogniser gets {noise} of words wrong; {harm} corrections made a word worse.", { noise: pct(h.noise_rate!, 0), harm: h.harmful_corrections_transcript! })
+        + (MEASURED.real_asr ? " " + t("That is simulated noise. Through a real recogniser (Whisper, {n} recorded lines) the same repair took errors from {a} to {b}, with {harm} made worse.",
+            { n: MEASURED.real_asr.utterances, a: pct(MEASURED.real_asr.error_without, 1), b: pct(MEASURED.real_asr.error_with, 1), harm: MEASURED.real_asr.harmful }) : "") },
     { name: t("Speculative turns"), title: t("Answers sooner"),
       num: `${ms(h.read_turn_p50_without_speculation!)} → ${ms(h.read_turn_p50_with_speculation!)}`,
       text: t("median reply on questions like \"is 5 pm free?\": the lookup starts while the caller is still talking, and is used only if the question matches exactly.") },
@@ -48,6 +50,7 @@ export default function Home() {
         <div className="row">
           <button className="btn btn-primary" onClick={demo}>{t("See the demo dashboard")} <Icon name="arrow" small /></button>
           <a className="btn btn-ghost" href="/engine/talk" target="_blank" rel="noopener noreferrer">{t("Talk to HaanJi")} <Icon name="external" small /></a>
+          <a className="btn btn-ghost" href="/engine/whatsapp" target="_blank" rel="noopener noreferrer">{t("Try it on WhatsApp")} <Icon name="external" small /></a>
           <Link className="btn btn-ghost" to="/how">{t("How it works")}</Link>
         </div>
       </section>

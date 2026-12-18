@@ -30,6 +30,7 @@ export default function Login() {
     loginError === "not-allowed" ? t("This Google account is not on this shop's list. Ask the owner to add your email.")
       : loginError ? t("Google sign-in did not finish. Try again, or use email and password.") : null);
   const [busy, setBusy] = useState(false);
+  const [why] = useState(() => { try { const w = sessionStorage.getItem("haanji.loginWhy"); sessionStorage.removeItem("haanji.loginWhy"); return w; } catch { return null; } });
 
   const go = (v: View) => { setView(v); setStage("ask"); setCode(""); setNote(null); };
   const finish = (r: SignedIn) => {
@@ -168,6 +169,7 @@ export default function Login() {
       <div className="login-card">
         <span className="eyebrow">{t("Receptionist console")}</span>
         <SplitText key={t("Sign in")} tag="h1" text={t("Sign in")} trigger="load" splitType="chars" effect="rise" textAlign="left" delay={35} duration={0.7} />
+        {why === "live" && <p className="muted" role="status">{t("Live data is the shop's own calls and bookings, so it needs the owner's or staff's sign-in. The sample shop stays open to everyone.")}</p>}
         {status?.auth?.google && view === "password" && !ticket && (
           <>
             <a className="btn btn-ghost google-btn" href="/engine/api/auth/google/start">
