@@ -2,6 +2,13 @@
 
 All notable changes to HaanJi. Dates are when the work reached `main`.
 
+## Unreleased
+
+* **Reminders are checked hourly, not every 15 minutes.** Each check wakes
+  the serverless database, which then stays up for 5 minutes; on 19 Dec the
+  Neon free project ran out of its monthly compute and the engine could not
+  start. A same-day reminder's 2-hour window still catches every booking.
+
 ## 1.3.1 — 2026-12-19 (review fixes, English, safety, study guides)
 
 * **Three more self-reviews (19 Dec), as a patient, an owner and a professor.**

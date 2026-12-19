@@ -2190,13 +2190,19 @@ async def send_due_reminders(now: dt.datetime | None = None) -> int:
     return sent
 
 
+# Each check wakes a serverless database (Neon stays up 5 minutes after), so
+# an idle engine checks hourly; a same-day reminder's 2-hour window still
+# catches every booking.
+REMINDER_EVERY_S = 60 * 60
+
+
 async def _reminder_loop() -> None:
     while True:
         try:
             await send_due_reminders()
         except Exception as exc:                      # noqa: BLE001 - keep the loop alive
             log.warning("reminders: %s", exc)
-        await asyncio.sleep(15 * 60)
+        await asyncio.sleep(REMINDER_EVERY_S)
 
 
 async def _reminder_reply(pack_id: str, phone: str, text: str, holder: Holder) -> dict[str, Any] | None:
